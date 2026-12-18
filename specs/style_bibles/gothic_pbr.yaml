@@ -1,0 +1,21 @@
+id: gothic_pbr
+name: Gothic Demon & Cathedral PBR
+description: Shared PBR lighting, texel density, roughness bounds, and scale rules for dark-fantasy games and cinematics.
+units: meters
+up_axis: Y
+game_forward_axis: "-Z"
+film_forward_axis: "-Z"
+pbr_bounds:
+  dielectric_albedo_min: 0.04
+  dielectric_albedo_max: 0.85
+  roughness_stone_range: [0.55, 0.92]
+  roughness_iron_range: [0.22, 0.58]
+  game_texel_density_px_per_m: 512
+  film_texel_density_px_per_m: 2048
+palette:
+  bone: "#d6cec0"
+  dark_iron: "#2d2a30"
+  cathedral_stone: "#49464c"
+  hellfire_ember: "#f97316"
+  arcane_lightning: "#38bdf8"
+  soul_emerald: "#10b981"

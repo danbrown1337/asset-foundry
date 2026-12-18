@@ -1,0 +1,19 @@
+{
+  "project_name": "iron-breach",
+  "target_kind": "game",
+  "foundry_root": "../../asset-foundry",
+  "assets": [
+    {
+      "asset_id": "shambler",
+      "version": "0.1.0",
+      "profile": "game_godot",
+      "dest_path": "assets/models/enemies/shambler.glb"
+    },
+    {
+      "asset_id": "runic_shotgun",
+      "version": "0.1.0",
+      "profile": "game_godot",
+      "dest_path": "assets/models/weapons/shotgun.glb"
+    }
+  ]
+}

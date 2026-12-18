@@ -1,0 +1,54 @@
+id: shambler
+name: Quake Shambler
+version: 0.1.0
+category: enemy
+style_bible: gothic_pbr
+description: Towering bone-white eldritch beast with iron pauldrons, curved horns, and blue arcane lightning conduits. Dual-compiled for Godot 4.8 (Iron Breach) and OpenUSD film cinematics.
+tags:
+  - iron-breach
+  - gothic
+  - boss-tier
+  - creature
+concept_2d:
+  provider: procedural_turnaround
+  prompt: towering bone-white Lovecraftian yeti beast, eyeless skull face, massive claws, gothic dark-iron shoulder plates, crackling blue lightning runes, clean A-pose character turnaround sheet
+  views: [front, side, back, three_quarter]
+  seed: 4207
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: local_stub
+  procedural:
+    archetype: gothic_creature
+    primary_color: "#d4ccc0"
+    secondary_color: "#322e38"
+    emissive_color: "#38bdf8"
+    bulk: 1.25
+    armor_coverage: 0.65
+    horn_or_barrel_scale: 1.35
+    detail_density: 0.8
+    wear_amount: 0.4
+    metallic_level: 0.45
+    subdivision_level: 2
+    seed: 4207
+  target_height_m: 2.8
+  facing: "-Z"
+  pivot: bottom_center
+  lod_tris: [25000, 10000, 3500]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 2048
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 2
+  delight_albedo: true
+  style_preset: gothic_pbr
+rig:
+  enabled: true
+  template: biped_heavy
+  facial_blendshapes: false
+  animations: [Idle, Walk, LeapAttack, LightningCast, Hit, Death]
+export:
+  profiles: [film_usd, game_godot, sprite_2d]
+  godot_drop_in_path: assets/models/enemies/shambler.glb
+  film_asset_path: shots/assets/shambler/shambler.usda

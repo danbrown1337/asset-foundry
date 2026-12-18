@@ -1,0 +1,19 @@
+{
+  "project_name": "cathedral-short-film",
+  "target_kind": "film",
+  "foundry_root": "../../asset-foundry",
+  "assets": [
+    {
+      "asset_id": "hero_sentinel",
+      "version": "0.1.0",
+      "profile": "film_usd",
+      "dest_path": "shots/assets/hero_sentinel/hero_sentinel.usda"
+    },
+    {
+      "asset_id": "shambler",
+      "version": "0.1.0",
+      "profile": "film_usd",
+      "dest_path": "shots/assets/shambler/shambler.usda"
+    }
+  ]
+}

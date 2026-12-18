@@ -1,0 +1,53 @@
+id: runic_shotgun
+name: Runic Super Shotgun
+version: 0.1.0
+category: weapon
+style_bible: gothic_pbr
+description: Heavy gothic double-barrel super shotgun with etched dark-iron receiver, brass shells, and glowing hellfire rune vents. Built procedurally for razor-sharp hard-surface geometry.
+tags:
+  - iron-breach
+  - fps-weapon
+  - hard-surface
+concept_2d:
+  provider: procedural_turnaround
+  prompt: ornate gothic double-barrel super shotgun, blackened forged iron, glowing orange rune vents, carved obsidian stock, orthographic weapon concept sheet
+  views: [front, side, back, three_quarter]
+  seed: 9001
+  resolution: 1024
+mesh_3d:
+  mode: procedural
+  ai_provider: local_stub
+  procedural:
+    archetype: fps_weapon
+    primary_color: "#2e2b33"
+    secondary_color: "#574336"
+    emissive_color: "#f97316"
+    bulk: 1.0
+    armor_coverage: 0.8
+    horn_or_barrel_scale: 1.4
+    detail_density: 0.85
+    wear_amount: 0.3
+    metallic_level: 0.85
+    subdivision_level: 2
+    seed: 9001
+  target_height_m: 0.34
+  facing: "-Z"
+  pivot: center
+  lod_tris: [18000, 7500, 2500]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 2048
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 1
+  delight_albedo: false
+  style_preset: brushed_steel
+rig:
+  enabled: true
+  template: fps_weapon
+  facial_blendshapes: false
+  animations: [Idle, Fire, Reload]
+export:
+  profiles: [film_usd, game_godot, sprite_2d]
+  godot_drop_in_path: assets/models/weapons/shotgun.glb
+  film_asset_path: shots/assets/runic_shotgun/runic_shotgun.usda

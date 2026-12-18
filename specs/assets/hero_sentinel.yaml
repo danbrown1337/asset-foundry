@@ -1,0 +1,54 @@
+id: hero_sentinel
+name: Vanguard Relic Sentinel
+version: 0.1.0
+category: character
+style_bible: gothic_pbr
+description: Heroic armored sentinel designed for both feature-film closeups (Catmull-Clark USD + 4-tile UDIM + ARKit facial rig) and real-time gameplay (Godot/Unreal LOD0-LOD2 GLB).
+tags:
+  - film-hero
+  - character
+  - facial-rig
+  - hybrid
+concept_2d:
+  provider: procedural_turnaround
+  prompt: sleek futuristic-gothic armored vanguard sentinel, articulated visor helm, cloak pauldrons, emerald core chestplate, neutral A-pose film turnaround sheet
+  views: [front, side, back, three_quarter]
+  seed: 7712
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: local_stub
+  procedural:
+    archetype: hero_sentinel
+    primary_color: "#3f4656"
+    secondary_color: "#9ca3af"
+    emissive_color: "#10b981"
+    bulk: 0.95
+    armor_coverage: 0.9
+    horn_or_barrel_scale: 0.85
+    detail_density: 0.9
+    wear_amount: 0.22
+    metallic_level: 0.78
+    subdivision_level: 3
+    seed: 7712
+  target_height_m: 1.88
+  facing: "-Z"
+  pivot: bottom_center
+  lod_tris: [32000, 12000, 4000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 4096
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 4
+  delight_albedo: true
+  style_preset: brushed_steel
+rig:
+  enabled: true
+  template: biped_hero
+  facial_blendshapes: true
+  animations: [Idle, Walk, Run, Aim, Cast, Hit, Death]
+export:
+  profiles: [film_usd, game_godot, sprite_2d]
+  godot_drop_in_path: assets/models/characters/hero_sentinel.glb
+  film_asset_path: shots/assets/hero_sentinel/hero_sentinel.usda

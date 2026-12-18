@@ -1,0 +1,24 @@
+id: biped_heavy
+name: Heavy Creature Biped Skeleton
+root_bone: root
+bones:
+  - { name: root, parent: null, head: [0.0, 0.0, 0.0], tail: [0.0, 0.15, 0.0] }
+  - { name: pelvis, parent: root, head: [0.0, 0.45, 0.0], tail: [0.0, 0.52, 0.0] }
+  - { name: spine_01, parent: pelvis, head: [0.0, 0.52, 0.0], tail: [0.0, 0.66, 0.0] }
+  - { name: chest, parent: spine_01, head: [0.0, 0.66, 0.0], tail: [0.0, 0.82, -0.02] }
+  - { name: neck, parent: chest, head: [0.0, 0.82, -0.02], tail: [0.0, 0.88, -0.04] }
+  - { name: head, parent: neck, head: [0.0, 0.88, -0.04], tail: [0.0, 1.0, -0.05] }
+  - { name: shoulder_L, parent: chest, head: [0.08, 0.78, 0.0], tail: [0.24, 0.78, 0.0] }
+  - { name: upper_arm_L, parent: shoulder_L, head: [0.24, 0.78, 0.0], tail: [0.32, 0.55, 0.0] }
+  - { name: forearm_L, parent: upper_arm_L, head: [0.32, 0.55, 0.0], tail: [0.35, 0.34, -0.04] }
+  - { name: hand_L, parent: forearm_L, head: [0.35, 0.34, -0.04], tail: [0.36, 0.24, -0.07] }
+  - { name: shoulder_R, parent: chest, head: [-0.08, 0.78, 0.0], tail: [-0.24, 0.78, 0.0] }
+  - { name: upper_arm_R, parent: shoulder_R, head: [-0.24, 0.78, 0.0], tail: [-0.32, 0.55, 0.0] }
+  - { name: forearm_R, parent: upper_arm_R, head: [-0.32, 0.55, 0.0], tail: [-0.35, 0.34, -0.04] }
+  - { name: hand_R, parent: forearm_R, head: [-0.35, 0.34, -0.04], tail: [-0.36, 0.24, -0.07] }
+  - { name: thigh_L, parent: pelvis, head: [0.12, 0.45, 0.0], tail: [0.14, 0.24, 0.0] }
+  - { name: shin_L, parent: thigh_L, head: [0.14, 0.24, 0.0], tail: [0.14, 0.06, 0.02] }
+  - { name: foot_L, parent: shin_L, head: [0.14, 0.06, 0.02], tail: [0.14, 0.0, -0.10] }
+  - { name: thigh_R, parent: pelvis, head: [-0.12, 0.45, 0.0], tail: [-0.14, 0.24, 0.0] }
+  - { name: shin_R, parent: thigh_R, head: [-0.14, 0.24, 0.0], tail: [-0.14, 0.06, 0.02] }
+  - { name: foot_R, parent: shin_R, head: [-0.14, 0.06, 0.02], tail: [-0.14, 0.0, -0.10] }

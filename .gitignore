@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Node / Frontend
+apps/studio-web/node_modules/
+apps/studio-web/dist/
+
+# Generated pipeline artifacts & local cache
+.foundry_cache/
+.foundry_registry/
+builds/
+*.db
+*.sqlite3
+
+# OS / Editor
+.DS_Store
+.vscode/
+.env
