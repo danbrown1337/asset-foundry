@@ -124,8 +124,17 @@ class PipelineRunner:
 
         def _ensure_scene(pbr: dict[str, str] | None = None) -> trimesh.Scene:
             nonlocal current_scene
-            if current_scene is None or pbr is not None:
-                current_scene, _ = generate_procedural_scene(manifest, pbr_maps=pbr or (pbr_maps or None))
+            if current_scene is None:
+                synth_res = stage_results.get(StageName.SYNTHESIZE_3D)
+                if synth_res and synth_res.metrics.get("ai_backend_live") and "master_glb" in synth_res.artifacts:
+                    loaded = trimesh.load(synth_res.artifacts["master_glb"], force="scene")
+                    current_scene = loaded if isinstance(loaded, trimesh.Scene) else trimesh.Scene(loaded)
+                else:
+                    current_scene, _ = generate_procedural_scene(manifest, pbr_maps=pbr or (pbr_maps or None))
+            elif pbr is not None:
+                synth_res = stage_results.get(StageName.SYNTHESIZE_3D)
+                if not (synth_res and synth_res.metrics.get("ai_backend_live")):
+                    current_scene, _ = generate_procedural_scene(manifest, pbr_maps=pbr)
             return current_scene
 
         for idx, stage in enumerate(PIPELINE_STAGE_ORDER):
@@ -169,13 +178,16 @@ class PipelineRunner:
                     msg = out["note"]
 
                 elif stage == StageName.SYNTHESIZE_3D:
-                    concept_path_str = all_outputs.get("concept_source") or all_outputs.get("turnaround_sheet")
-                    concept_path = Path(concept_path_str) if concept_path_str else None
+                    concept_path_str = all_outputs.get("frontal_plate") or all_outputs.get("concept_source") or all_outputs.get("turnaround_sheet")
+                    side_path_str = all_outputs.get("side_plate")
+                    back_path_str = all_outputs.get("back_plate")
                     current_scene, stats = synthesize_3d_master(
                         manifest,
                         out_dir,
                         pbr_maps=None,
-                        concept_image=concept_path,
+                        concept_image=Path(concept_path_str) if concept_path_str else None,
+                        side_image=Path(side_path_str) if side_path_str else None,
+                        back_image=Path(back_path_str) if back_path_str else None,
                     )
                     artifacts = {"master_glb": stats["master_glb"]}
                     metrics = {
@@ -205,8 +217,10 @@ class PipelineRunner:
 
                 elif stage == StageName.UV_BAKE_PBR:
                     pbr_maps = synthesize_pbr_maps(manifest, out_dir, resolution=manifest.textures.game_resolution)
-                    # Rebuild scene with baked PBR textures attached so downstream exports embed them cleanly
-                    current_scene, _ = generate_procedural_scene(manifest, pbr_maps=pbr_maps)
+                    # Only regenerate procedural scene if we didn't synthesize a live AI neural mesh
+                    synth_res = stage_results.get(StageName.SYNTHESIZE_3D)
+                    if not (synth_res and synth_res.metrics.get("ai_backend_live")):
+                        current_scene, _ = generate_procedural_scene(manifest, pbr_maps=pbr_maps)
                     artifacts = dict(pbr_maps)
                     metrics = {
                         "maps": list(pbr_maps.keys()),

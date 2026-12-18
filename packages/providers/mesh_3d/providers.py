@@ -252,6 +252,8 @@ def synthesize_3d_master(
     out_dir: Path,
     pbr_maps: dict[str, str] | None = None,
     concept_image: Path | None = None,
+    side_image: Path | None = None,
+    back_image: Path | None = None,
 ) -> tuple[trimesh.Scene, dict[str, Any]]:
     """Executes Procedural, live AI 2D-to-3D, or Hybrid Kitbash 3D master mesh synthesis."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -267,7 +269,14 @@ def synthesize_3d_master(
             ai_glb_path = call_meshy_image_to_3d(concept_image, out_dir, os.environ["MESHY_API_KEY"])
             ai_backend_live = True
         elif ai_provider == "tripo_api" and os.getenv("TRIPO_API_KEY"):
-            ai_glb_path = call_tripo_image_to_3d(concept_image, out_dir, os.environ["TRIPO_API_KEY"])
+            ai_glb_path = call_tripo_image_to_3d(
+                concept_image,
+                out_dir,
+                os.environ["TRIPO_API_KEY"],
+                side_image=side_image,
+                back_image=back_image,
+                quad=manifest.mesh_3d.film_subdiv_ready,
+            )
             ai_backend_live = True
         elif ai_provider == "comfyui_hunyuan3d" and os.getenv("COMFYUI_URL"):
             ai_glb_path = call_comfyui_hunyuan3d(concept_image, out_dir, os.environ["COMFYUI_URL"])
@@ -278,6 +287,10 @@ def synthesize_3d_master(
         ai_scene = loaded if isinstance(loaded, trimesh.Scene) else trimesh.Scene(loaded)
         if mode == GenerationMode.HYBRID:
             scene = assemble_hybrid_kitbash(ai_scene, proc_scene, manifest)
+            # Also attach detached rigid character props (spectacles, watch chain, wristwatch, locket)
+            for k, g in proc_scene.geometry.items():
+                if k.startswith("prop_") and k not in scene.geometry:
+                    scene.add_geometry(g.copy(), node_name=k, geom_name=k)
         else:
             scene = _normalize_external_scene(ai_scene, manifest)
         verts = sum(len(g.vertices) for g in scene.geometry.values() if isinstance(g, trimesh.Trimesh))
@@ -336,9 +349,9 @@ def register_mesh_providers() -> None:
         ProviderMeta(
             id="tripo_api",
             kind="mesh_3d",
-            label="Tripo3D API",
+            label="Tripo3D Multi-View & Quad API",
             mode="api",
-            description="Cloud 2D-to-3D reconstruction & auto-retopo via Tripo3D API.",
+            description="Cloud multi-view 2D-to-3D neural sculpting, quad retopo & PBR baking via Tripo3D API.",
             requires_env=["TRIPO_API_KEY"],
         )
     )

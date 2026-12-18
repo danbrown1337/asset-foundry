@@ -18,7 +18,7 @@ concept_2d:
   resolution: 1024
 mesh_3d:
   mode: hybrid
-  ai_provider: local_stub
+  ai_provider: tripo_api
   procedural:
     archetype: cinematic_1928
     primary_color: "#343537"
