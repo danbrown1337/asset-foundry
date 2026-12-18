@@ -8,6 +8,7 @@ import {
   fetchHealth,
   publishAsset,
   updateAsset,
+  uploadConceptImage,
 } from "./api";
 import { InspectorPanel } from "./components/InspectorPanel";
 import { NewAssetModal } from "./components/NewAssetModal";
@@ -143,6 +144,21 @@ export default function App() {
         }
       : {};
 
+  const handleUploadConcept = async (file: File) => {
+    if (!draft) return;
+    try {
+      const res = await uploadConceptImage(draft.id, file);
+      setDraft(res.manifest);
+      setAssets((prev) =>
+        prev.map((a) => (a.manifest.id === draft.id ? { ...a, manifest: res.manifest } : a))
+      );
+      setDirty(false);
+      showToast(`Uploaded 2D concept (${file.name}) — click Rebuild Asset to compile`);
+    } catch (err) {
+      showToast(String(err));
+    }
+  };
+
   return (
     <div className="studio-shell">
       <header className="topbar">
@@ -270,6 +286,7 @@ export default function App() {
           <InspectorPanel
             manifest={draft}
             build={build}
+            providers={health?.providers || []}
             publishedVersions={selected?.published_versions || []}
             dirty={dirty}
             building={building}
@@ -279,6 +296,7 @@ export default function App() {
             }}
             onSaveAndBuild={() => handleSaveAndBuild(null)}
             onPublish={handlePublish}
+            onUploadConcept={handleUploadConcept}
           />
         )}
       </div>

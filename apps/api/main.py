@@ -8,7 +8,7 @@ import mimetypes
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -173,6 +173,29 @@ def publish_asset(asset_id: str) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail="Asset has no completed build yet. Build it first.")
     meta = publish_build(manifest, latest.outputs)
     return {"published": True, "package": meta, "published_versions": _published_versions(asset_id)}
+
+
+@app.post("/api/assets/{asset_id}/concept-upload")
+async def upload_concept_image(asset_id: str, file: UploadFile = File(...)) -> dict[str, Any]:
+    try:
+        manifest = load_manifest(asset_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    suffix = Path(file.filename or "concept.png").suffix.lower()
+    if suffix not in (".png", ".jpg", ".jpeg", ".webp"):
+        raise HTTPException(status_code=400, detail="Only PNG, JPG, or WEBP concept images are supported.")
+
+    uploads_dir = FOUNDRY_ROOT / "specs" / "uploads" / asset_id
+    uploads_dir.mkdir(parents=True, exist_ok=True)
+    dest = uploads_dir / f"concept_ref{suffix}"
+    content = await file.read()
+    dest.write_bytes(content)
+
+    manifest.concept_2d.reference_image = str(dest)
+    manifest.concept_2d.provider = "reference_upload"
+    save_manifest(manifest)
+    return {"uploaded": True, "path": str(dest), "manifest": manifest.model_dump()}
 
 
 @app.get("/api/assets/{asset_id}/artifact/{artifact_key}")

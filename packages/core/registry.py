@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -35,6 +36,7 @@ class ProviderRegistry:
         items = []
         for meta in self._providers.values():
             if kind is None or meta.kind == kind:
+                configured = all(bool(os.getenv(env_name)) for env_name in meta.requires_env)
                 items.append(
                     {
                         "id": meta.id,
@@ -43,6 +45,7 @@ class ProviderRegistry:
                         "mode": meta.mode,
                         "description": meta.description,
                         "requires_env": meta.requires_env,
+                        "configured": configured,
                     }
                 )
         return items

@@ -1,0 +1,33 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "turnaround_sheet.png"
+    }
+  },
+  "2": {
+    "class_type": "Hy3DModelLoader",
+    "inputs": {
+      "model": "hunyuan3d-dit-v2-0.safetensors",
+      "precision": "fp16"
+    }
+  },
+  "3": {
+    "class_type": "Hy3DGenerateMesh",
+    "inputs": {
+      "pipeline": ["2", 0],
+      "image": ["1", 0],
+      "steps": 30,
+      "guidance_scale": 5.5,
+      "seed": 1337
+    }
+  },
+  "4": {
+    "class_type": "Hy3DExportMesh",
+    "inputs": {
+      "trimesh": ["3", 0],
+      "filename_prefix": "foundry_hunyuan3d",
+      "file_format": "glb"
+    }
+  }
+}

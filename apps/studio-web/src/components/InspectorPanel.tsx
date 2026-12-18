@@ -1,32 +1,39 @@
-import React, { useState } from "react";
-import { CheckCircle2, Download, Film, Gamepad2, PackageCheck, RefreshCw, Shuffle, Sliders, ShieldCheck } from "lucide-react";
+import React, { useRef, useState } from "react";
+import { CheckCircle2, Download, Film, Gamepad2, PackageCheck, RefreshCw, Shuffle, Sliders, ShieldCheck, Upload } from "lucide-react";
 import { artifactUrl } from "../api";
-import type { AssetManifest, BuildRecord, GenerationMode } from "../types";
+import type { AssetManifest, BuildRecord, GenerationMode, HealthInfo } from "../types";
 
 interface InspectorPanelProps {
   manifest: AssetManifest;
   build: BuildRecord | null;
+  providers: HealthInfo["providers"];
   publishedVersions: string[];
   dirty: boolean;
   building: boolean;
   onChange: (next: AssetManifest) => void;
   onSaveAndBuild: () => void;
   onPublish: () => void;
+  onUploadConcept: (file: File) => void;
 }
 
 export const InspectorPanel: React.FC<InspectorPanelProps> = ({
   manifest,
   build,
+  providers,
   publishedVersions,
   dirty,
   building,
   onChange,
   onSaveAndBuild,
   onPublish,
+  onUploadConcept,
 }) => {
   const [tab, setTab] = useState<"params" | "qa">("params");
+  const uploadRef = useRef<HTMLInputElement | null>(null);
   const p = manifest.mesh_3d.procedural;
   const bust = build?.build_id;
+  const conceptProviders = providers.filter((pr) => pr.kind === "concept_2d");
+  const meshProviders = providers.filter((pr) => pr.kind === "mesh_3d");
 
   const updateProc = (patch: Partial<typeof p>) =>
     onChange({
@@ -51,7 +58,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
         <div className="inspector-body">
           <div className="section-card">
             <div className="section-title">
-              <span>Generation Mode &amp; Archetype</span>
+              <span>Generation Mode &amp; AI Backends</span>
               <span className="pill info">v{manifest.version}</span>
             </div>
 
@@ -72,6 +79,53 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
               </select>
             </div>
 
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <div className="field">
+                <label>2D Concept Provider</label>
+                <select
+                  value={manifest.concept_2d.provider}
+                  onChange={(e) =>
+                    onChange({
+                      ...manifest,
+                      concept_2d: { ...manifest.concept_2d, provider: e.target.value },
+                    })
+                  }
+                >
+                  {conceptProviders.length > 0 ? (
+                    conceptProviders.map((pr) => (
+                      <option key={pr.id} value={pr.id}>
+                        {pr.label} {pr.configured ? "✓" : `(${pr.requires_env.join(",")})`}
+                      </option>
+                    ))
+                  ) : (
+                    <option value={manifest.concept_2d.provider}>{manifest.concept_2d.provider}</option>
+                  )}
+                </select>
+              </div>
+              <div className="field">
+                <label>3D AI Mesh Backend</label>
+                <select
+                  value={manifest.mesh_3d.ai_provider}
+                  onChange={(e) =>
+                    onChange({
+                      ...manifest,
+                      mesh_3d: { ...manifest.mesh_3d, ai_provider: e.target.value },
+                    })
+                  }
+                >
+                  {meshProviders.length > 0 ? (
+                    meshProviders.map((pr) => (
+                      <option key={pr.id} value={pr.id}>
+                        {pr.label} {pr.configured ? "✓" : `(${pr.requires_env.join(",")})`}
+                      </option>
+                    ))
+                  ) : (
+                    <option value={manifest.mesh_3d.ai_provider}>{manifest.mesh_3d.ai_provider}</option>
+                  )}
+                </select>
+              </div>
+            </div>
+
             <div className="field">
               <label>Base Archetype</label>
               <select value={p.archetype} onChange={(e) => updateProc({ archetype: e.target.value })}>
@@ -83,7 +137,23 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             </div>
 
             <div className="field">
-              <label>2D Concept &amp; Art Direction Prompt</label>
+              <div className="field-row">
+                <label>2D Concept &amp; Art Direction Prompt</label>
+                <button type="button" className="btn sm" onClick={() => uploadRef.current?.click()}>
+                  <Upload size={11} /> Upload 2D Ref
+                </button>
+                <input
+                  ref={uploadRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) onUploadConcept(f);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
               <textarea
                 value={manifest.concept_2d.prompt}
                 onChange={(e) =>

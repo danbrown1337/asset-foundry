@@ -134,5 +134,6 @@ export interface HealthInfo {
     mode: string;
     description: string;
     requires_env: string[];
+    configured: boolean;
   }>;
 }

@@ -72,6 +72,20 @@ export async function publishAsset(assetId: string): Promise<{ published_version
   return res.json();
 }
 
+export async function uploadConceptImage(assetId: string, file: File): Promise<{ manifest: AssetManifest }> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch(`${BASE}/api/assets/${assetId}/concept-upload`, {
+    method: "POST",
+    body: form,
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Upload failed: ${err}`);
+  }
+  return res.json();
+}
+
 export async function fetchUsdPreview(assetId: string): Promise<string> {
   const res = await fetch(`${BASE}/api/assets/${assetId}/usd-preview?max_lines=140`);
   if (!res.ok) return "# Build asset to inspect compiled Film OpenUSD (.usda) scene.";

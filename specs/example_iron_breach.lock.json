@@ -13,7 +13,7 @@
       "asset_id": "runic_shotgun",
       "version": "0.1.0",
       "profile": "game_godot",
-      "dest_path": "assets/models/weapons/shotgun.glb"
+      "dest_path": "assets/models/weapons/super_shotgun.glb"
     }
   ]
 }

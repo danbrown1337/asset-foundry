@@ -49,5 +49,5 @@ rig:
   animations: [Idle, Fire, Reload]
 export:
   profiles: [film_usd, game_godot, sprite_2d]
-  godot_drop_in_path: assets/models/weapons/shotgun.glb
+  godot_drop_in_path: assets/models/weapons/super_shotgun.glb
   film_asset_path: shots/assets/runic_shotgun/runic_shotgun.usda

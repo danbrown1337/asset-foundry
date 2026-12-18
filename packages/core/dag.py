@@ -169,15 +169,25 @@ class PipelineRunner:
                     msg = out["note"]
 
                 elif stage == StageName.SYNTHESIZE_3D:
-                    current_scene, stats = synthesize_3d_master(manifest, out_dir, pbr_maps=None)
+                    concept_path_str = all_outputs.get("concept_source") or all_outputs.get("turnaround_sheet")
+                    concept_path = Path(concept_path_str) if concept_path_str else None
+                    current_scene, stats = synthesize_3d_master(
+                        manifest,
+                        out_dir,
+                        pbr_maps=None,
+                        concept_image=concept_path,
+                    )
                     artifacts = {"master_glb": stats["master_glb"]}
                     metrics = {
                         "mode": stats["generation_mode"],
                         "archetype": stats["archetype"],
+                        "ai_provider": stats["ai_provider"],
+                        "ai_backend_live": stats["ai_backend_live"],
                         "vertices": stats["vertices"],
                         "triangles": stats["triangles"],
                     }
-                    msg = f"Synthesized {stats['triangles']:,} tris ({stats['generation_mode']} / {stats['archetype']})"
+                    live_note = f" via LIVE {stats['ai_provider']}" if stats["ai_backend_live"] else ""
+                    msg = f"Synthesized {stats['triangles']:,} tris ({stats['generation_mode']} / {stats['archetype']}{live_note})"
 
                 elif stage == StageName.RETOPO_NORMALIZE:
                     scene = _ensure_scene()

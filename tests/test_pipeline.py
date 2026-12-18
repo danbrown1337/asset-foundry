@@ -1,22 +1,44 @@
-"""End-to-end automated tests for Asset Foundry pipeline, caching, QA, API, and downstream sync."""
+"""End-to-end automated tests for Asset Foundry pipeline, caching, AI providers, QA, API, and downstream sync."""
 
 from __future__ import annotations
 
-import json
+import base64
+import io
 from pathlib import Path
 
+import httpx
+import trimesh
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from apps.api.main import app
 from packages.core.dag import PipelineRunner
-from packages.core.schema import AssetManifest, ExportProfile, FoundryLockEntry, FoundryLockfile, QAStatus, StageName
+from packages.core.schema import ExportProfile, FoundryLockEntry, FoundryLockfile, QAStatus, StageName
 from packages.core.storage import load_manifest, publish_build, sync_lockfile
+from packages.providers.concept_2d.providers import call_comfyui_turnaround, call_gemini_image_concept
+from packages.providers.mesh_3d.providers import (
+    assemble_hybrid_kitbash,
+    call_comfyui_hunyuan3d,
+    call_meshy_image_to_3d,
+    call_tripo_image_to_3d,
+)
+from packages.providers.procedural_bpy.generator import generate_procedural_scene
+
+
+def _make_sample_png_bytes() -> bytes:
+    buf = io.BytesIO()
+    Image.new("RGB", (64, 64), (40, 120, 200)).save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def _make_sample_glb_bytes() -> bytes:
+    scene = trimesh.Scene(trimesh.creation.icosphere(subdivisions=2, radius=1.0))
+    return bytes(scene.export(file_type="glb"))
 
 
 def test_full_dag_build_and_cache_hits(tmp_path: Path) -> None:
     runner = PipelineRunner(cache_dir=tmp_path / "cache", builds_dir=tmp_path / "builds")
     manifest = load_manifest("shambler")
-    # Use smaller texture res for rapid unit test execution
     manifest.textures.game_resolution = 256
     manifest.textures.film_resolution = 512
 
@@ -26,7 +48,6 @@ def test_full_dag_build_and_cache_hits(tmp_path: Path) -> None:
     assert first.qa_report.overall_status == QAStatus.PASS
     assert all(not s.cache_hit for s in first.stages)
 
-    # Verify Game GLB + LODs, Film OpenUSD, 2D turnaround, and 2D sprites exist
     assert Path(first.outputs["game_glb"]).exists()
     assert Path(first.outputs["game_glb_lod1"]).exists()
     assert Path(first.outputs["game_glb_lod2"]).exists()
@@ -40,11 +61,9 @@ def test_full_dag_build_and_cache_hits(tmp_path: Path) -> None:
     assert 'subdivisionScheme = "catmullClark"' in usd_text
     assert 'info:id = "UsdPreviewSurface"' in usd_text
 
-    # Second run should hit cache on every single stage
     second = runner.run(manifest)
     assert all(s.cache_hit for s in second.stages)
 
-    # Partial re-run from RIG_ANIMATE should preserve upstream cache hits
     partial = runner.run(manifest, from_stage=StageName.RIG_ANIMATE)
     by_stage = {s.stage: s for s in partial.stages}
     assert by_stage[StageName.CONCEPT_2D].cache_hit is True
@@ -62,7 +81,6 @@ def test_publish_and_dual_target_lockfile_sync(tmp_path: Path) -> None:
     reg_dir = tmp_path / "registry"
     publish_build(manifest, record.outputs, registry_dir=reg_dir)
 
-    # Downstream game repo lockfile (e.g. Iron Breach)
     game_repo = tmp_path / "iron-breach-mock"
     game_repo.mkdir()
     game_lock = game_repo / "foundry.lock.json"
@@ -75,7 +93,7 @@ def test_publish_and_dual_target_lockfile_sync(tmp_path: Path) -> None:
                     asset_id="runic_shotgun",
                     version=manifest.version,
                     profile=ExportProfile.GAME_GODOT,
-                    dest_path="assets/models/weapons/shotgun.glb",
+                    dest_path="assets/models/weapons/super_shotgun.glb",
                 )
             ],
         ).model_dump_json(indent=2),
@@ -83,9 +101,8 @@ def test_publish_and_dual_target_lockfile_sync(tmp_path: Path) -> None:
     )
     synced_game = sync_lockfile(game_lock, registry_dir=reg_dir)
     assert len(synced_game) == 1
-    assert (game_repo / "assets/models/weapons/shotgun.glb").exists()
+    assert (game_repo / "assets/models/weapons/super_shotgun.glb").exists()
 
-    # Downstream film repo lockfile (OpenUSD)
     film_repo = tmp_path / "short-film-mock"
     film_repo.mkdir()
     film_lock = film_repo / "foundry.lock.json"
@@ -109,11 +126,99 @@ def test_publish_and_dual_target_lockfile_sync(tmp_path: Path) -> None:
     assert (film_repo / "shots/assets/runic_shotgun/runic_shotgun.usda").exists()
 
 
+def test_ai_2d_and_3d_http_providers_and_hybrid_kitbash(tmp_path: Path) -> None:
+    manifest = load_manifest("shambler")
+    png_bytes = _make_sample_png_bytes()
+    glb_bytes = _make_sample_glb_bytes()
+
+    # 1. Gemini Image 2D provider
+    def gemini_handler(req: httpx.Request) -> httpx.Response:
+        assert "generateContent" in str(req.url)
+        b64 = base64.b64encode(png_bytes).decode("ascii")
+        return httpx.Response(
+            200,
+            json={"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "image/png", "data": b64}}]}}]},
+        )
+
+    with httpx.Client(transport=httpx.MockTransport(gemini_handler)) as c:
+        out_gem = call_gemini_image_concept(manifest, tmp_path / "gemini", api_key="test-key", client=c)
+        assert Path(out_gem["turnaround_sheet"]).read_bytes() == png_bytes
+
+    # 2. ComfyUI 2D Turnaround provider
+    def comfy2d_handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/prompt"):
+            return httpx.Response(200, json={"prompt_id": "p-123"})
+        if req.url.path.endswith("/history/p-123"):
+            return httpx.Response(
+                200, json={"p-123": {"outputs": {"9": {"images": [{"filename": "out.png", "subfolder": "", "type": "output"}]}}}}
+            )
+        return httpx.Response(200, content=png_bytes)
+
+    with httpx.Client(transport=httpx.MockTransport(comfy2d_handler)) as c:
+        out_c2d = call_comfyui_turnaround(manifest, tmp_path / "comfy2d", "http://comfy.local", client=c, poll_interval_s=0)
+        assert Path(out_c2d["turnaround_sheet"]).read_bytes() == png_bytes
+
+    concept_png = Path(out_gem["turnaround_sheet"])
+
+    # 3. Meshy Image-to-3D provider
+    def meshy_handler(req: httpx.Request) -> httpx.Response:
+        if req.method == "POST":
+            return httpx.Response(200, json={"result": "m-42"})
+        if req.url.path.endswith("/m-42"):
+            return httpx.Response(200, json={"status": "SUCCEEDED", "model_urls": {"glb": "https://cdn.meshy.ai/m.glb"}})
+        return httpx.Response(200, content=glb_bytes)
+
+    with httpx.Client(transport=httpx.MockTransport(meshy_handler)) as c:
+        meshy_glb = call_meshy_image_to_3d(concept_png, tmp_path / "meshy", api_key="test", client=c, poll_interval_s=0)
+        assert meshy_glb.exists() and meshy_glb.stat().st_size > 100
+
+    # 4. Tripo3D Image-to-3D provider
+    def tripo_handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/upload"):
+            return httpx.Response(200, json={"data": {"image_token": "tok-1"}})
+        if req.url.path.endswith("/task") and req.method == "POST":
+            return httpx.Response(200, json={"data": {"task_id": "t-99"}})
+        if req.url.path.endswith("/task/t-99"):
+            return httpx.Response(200, json={"data": {"status": "success", "output": {"pbr_model": "https://cdn.tripo.ai/t.glb"}}})
+        return httpx.Response(200, content=glb_bytes)
+
+    with httpx.Client(transport=httpx.MockTransport(tripo_handler)) as c:
+        tripo_glb = call_tripo_image_to_3d(concept_png, tmp_path / "tripo", api_key="test", client=c, poll_interval_s=0)
+        assert tripo_glb.exists() and tripo_glb.stat().st_size > 100
+
+    # 5. ComfyUI Hunyuan3D provider
+    def comfy3d_handler(req: httpx.Request) -> httpx.Response:
+        if req.url.path.endswith("/upload/image"):
+            return httpx.Response(200, json={"name": "turnaround_sheet.png"})
+        if req.url.path.endswith("/prompt"):
+            return httpx.Response(200, json={"prompt_id": "h-7"})
+        if req.url.path.endswith("/history/h-7"):
+            return httpx.Response(
+                200, json={"h-7": {"outputs": {"4": {"3d": [{"filename": "mesh.glb", "subfolder": "", "type": "output"}]}}}}
+            )
+        return httpx.Response(200, content=glb_bytes)
+
+    with httpx.Client(transport=httpx.MockTransport(comfy3d_handler)) as c:
+        hy_glb = call_comfyui_hunyuan3d(concept_png, tmp_path / "hy3d", "http://comfy.local", client=c, poll_interval_s=0)
+        assert hy_glb.exists() and hy_glb.stat().st_size > 100
+
+    # 6. Hybrid Kitbash Assembler (AI organic base + procedural armor & emissive runes)
+    ai_scene = trimesh.load(meshy_glb, force="scene")
+    proc_scene, _ = generate_procedural_scene(manifest)
+    hybrid = assemble_hybrid_kitbash(ai_scene, proc_scene, manifest)
+    assert any(k.startswith("ai_") for k in hybrid.geometry)
+    assert "kitbash_armor_secondary" in hybrid.geometry
+    assert "kitbash_emissive_runes" in hybrid.geometry
+
+
 def test_fastapi_endpoints() -> None:
     client = TestClient(app)
     r = client.get("/api/health")
     assert r.status_code == 200
-    assert r.json()["status"] == "ok"
+    body = r.json()
+    assert body["status"] == "ok"
+    assert any(p["id"] == "gemini_image" and "configured" in p for p in body["providers"])
+    assert any(p["id"] == "meshy_api" and "configured" in p for p in body["providers"])
 
     r_assets = client.get("/api/assets")
     assert r_assets.status_code == 200
@@ -125,6 +230,7 @@ def test_fastapi_endpoints() -> None:
     r_usd = client.get("/api/assets/shambler/usd-preview")
     assert r_usd.status_code == 200
     assert "#usda 1.0" in r_usd.text
+    assert len(r_usd.text) < 25000  # Truncated cleanly for fast Studio UI preview
 
     r_glb = client.get("/api/assets/shambler/artifact/game_glb")
     assert r_glb.status_code == 200

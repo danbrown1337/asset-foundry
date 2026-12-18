@@ -1,18 +1,24 @@
-"""2D Concept & Orthographic Turnaround Providers (Local Procedural + ComfyUI + Gemini Image)."""
+"""2D Concept & Orthographic Turnaround Providers (Local Procedural, Reference Upload, ComfyUI, Gemini Image)."""
 
 from __future__ import annotations
 
+import base64
+import json
 import math
 import os
+import shutil
+import time
 from pathlib import Path
 from typing import Any
 
+import httpx
 import numpy as np
 import trimesh
 from PIL import Image, ImageDraw
 
 from packages.core.registry import REGISTRY, ProviderMeta
 from packages.core.schema import AssetManifest
+from packages.core.storage import FOUNDRY_ROOT
 
 
 def _project_mesh_view(
@@ -29,7 +35,6 @@ def _project_mesh_view(
     img = Image.new("RGBA", (panel_w, panel_h), (*bg_rgb, 255))
     draw = ImageDraw.Draw(img)
 
-    # Subtle studio grid lines
     if not normal_mode and bg_rgb != (0, 0, 0):
         step = max(24, panel_w // 8)
         for gx in range(0, panel_w, step):
@@ -41,7 +46,6 @@ def _project_mesh_view(
     rot_x = trimesh.transformations.rotation_matrix(math.radians(pitch_deg), [1, 0, 0])
     view_mat = rot_x @ rot_y
 
-    # Collect all transformed triangles across scene geometries
     all_v = []
     geom_items: list[tuple[str, np.ndarray, np.ndarray, np.ndarray, tuple[int, int, int]]] = []
     for name, geom in scene.geometry.items():
@@ -49,7 +53,7 @@ def _project_mesh_view(
             continue
         v_h = np.hstack([geom.vertices, np.ones((len(geom.vertices), 1))])
         v_rot = (v_h @ view_mat.T)[:, :3]
-        n_rot = (geom.face_normals @ view_mat[:3, :3].T)
+        n_rot = geom.face_normals @ view_mat[:3, :3].T
         all_v.append(v_rot)
 
         mat = getattr(geom.visual, "material", None)
@@ -82,10 +86,9 @@ def _project_mesh_view(
     h = emissive_hex.lstrip("#")
     em_rgb = tuple(int(h[i : i + 2], 16) for i in (0, 2, 4)) if len(h) == 6 else (56, 189, 248)
 
-    # Painter's algorithm sort by average Z (back to front)
     tris_to_draw: list[tuple[float, list[tuple[float, float]], tuple[int, int, int, int]]] = []
     for name, v_rot, faces, n_rot, base_col in geom_items:
-        tri_v = v_rot[faces]  # (F, 3, 3)
+        tri_v = v_rot[faces]
         z_depth = tri_v[:, :, 2].mean(axis=1)
         px = (tri_v[:, :, 0] - cx) * scale + panel_w * 0.5
         py = panel_h * 0.5 - (tri_v[:, :, 1] - cy) * scale
@@ -94,7 +97,7 @@ def _project_mesh_view(
         for i in range(len(faces)):
             n = n_rot[i]
             if n[2] < -0.18:
-                continue  # Backface cull
+                continue
             if normal_mode:
                 r = int(np.clip((n[0] * 0.5 + 0.5) * 255, 0, 255))
                 g = int(np.clip((n[1] * 0.5 + 0.5) * 255, 0, 255))
@@ -111,7 +114,11 @@ def _project_mesh_view(
                 b = int(np.clip(base_col[2] * shade + em_rgb[2] * rim * 0.45, 0, 255))
                 rgba = (r, g, b, 255)
 
-            pts = [(float(px[i, 0]), float(py[i, 0])), (float(px[i, 1]), float(py[i, 1])), (float(px[i, 2]), float(py[i, 2]))]
+            pts = [
+                (float(px[i, 0]), float(py[i, 0])),
+                (float(px[i, 1]), float(py[i, 1])),
+                (float(px[i, 2]), float(py[i, 2])),
+            ]
             tris_to_draw.append((float(z_depth[i]), pts, rgba))
 
     tris_to_draw.sort(key=lambda t: t[0])
@@ -141,7 +148,6 @@ def generate_turnaround_sheet(
     sheet = Image.new("RGB", (panel_w * 4, header_h + panel_h + footer_h), (12, 14, 20))
     draw = ImageDraw.Draw(sheet)
 
-    # Header bar
     draw.rectangle([(0, 0), (sheet.width, header_h)], fill=(17, 20, 29))
     draw.text(
         (20, 14),
@@ -175,7 +181,6 @@ def generate_turnaround_sheet(
         panel.save(view_path)
         artifacts[f"view_{idx}"] = str(view_path)
 
-    # Footer with prompt excerpt & palette swatches
     fy = header_h + panel_h
     draw.rectangle([(0, fy), (sheet.width, fy + footer_h)], fill=(15, 18, 26))
     swatches = [
@@ -198,28 +203,164 @@ def generate_turnaround_sheet(
     return artifacts
 
 
+def call_gemini_image_concept(
+    manifest: AssetManifest,
+    out_dir: Path,
+    api_key: str,
+    client: httpx.Client | None = None,
+) -> dict[str, str]:
+    """Calls Google Gemini Image Generation API to synthesize a 2D turnaround concept sheet."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    model = os.getenv("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    prompt = (
+        f"Orthographic 4-view character/asset turnaround sheet (front, side, back, 3/4 view) on clean neutral dark studio "
+        f"background, A-pose, consistent proportions, no text overlays: {manifest.concept_2d.prompt}. "
+        f"Avoid: {manifest.concept_2d.negative_prompt}."
+    )
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"responseModalities": ["IMAGE", "TEXT"]},
+    }
+    own_client = client is None
+    http = client or httpx.Client(timeout=90.0)
+    try:
+        resp = http.post(url, params={"key": api_key}, json=payload)
+        resp.raise_for_status()
+        data = resp.json()
+    finally:
+        if own_client:
+            http.close()
+
+    img_bytes: bytes | None = None
+    for cand in data.get("candidates", []):
+        for part in cand.get("content", {}).get("parts", []):
+            inline = part.get("inlineData") or part.get("inline_data")
+            if inline and inline.get("data"):
+                img_bytes = base64.b64decode(inline["data"])
+                break
+        if img_bytes:
+            break
+
+    if not img_bytes:
+        raise RuntimeError("Gemini Image API returned no inline image data.")
+
+    sheet_path = out_dir / "turnaround_sheet.png"
+    sheet_path.write_bytes(img_bytes)
+    return {"turnaround_sheet": str(sheet_path), "concept_source": str(sheet_path)}
+
+
+def call_comfyui_turnaround(
+    manifest: AssetManifest,
+    out_dir: Path,
+    comfy_url: str,
+    client: httpx.Client | None = None,
+    poll_interval_s: float = 1.0,
+    max_polls: int = 120,
+) -> dict[str, str]:
+    """Submits the bundled SDXL/Flux turnaround workflow to a ComfyUI server and downloads the output PNG."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    wf_path = FOUNDRY_ROOT / "specs" / "workflows" / "comfyui_turnaround_sdxl.json"
+    workflow = json.loads(wf_path.read_text(encoding="utf-8"))
+
+    # Inject prompt, negative prompt, seed, and resolution into templated nodes
+    if "6" in workflow and "inputs" in workflow["6"]:
+        workflow["6"]["inputs"]["text"] = f"orthographic 4-view turnaround sheet, {manifest.concept_2d.prompt}"
+    if "7" in workflow and "inputs" in workflow["7"]:
+        workflow["7"]["inputs"]["text"] = manifest.concept_2d.negative_prompt
+    if "3" in workflow and "inputs" in workflow["3"]:
+        workflow["3"]["inputs"]["seed"] = manifest.concept_2d.seed
+
+    base = comfy_url.rstrip("/")
+    own_client = client is None
+    http = client or httpx.Client(timeout=60.0)
+    try:
+        sub = http.post(f"{base}/prompt", json={"prompt": workflow})
+        sub.raise_for_status()
+        prompt_id = sub.json()["prompt_id"]
+
+        img_info = None
+        for _ in range(max_polls):
+            hist = http.get(f"{base}/history/{prompt_id}")
+            hist.raise_for_status()
+            item = hist.json().get(prompt_id)
+            if item and item.get("outputs"):
+                for node_out in item["outputs"].values():
+                    if node_out.get("images"):
+                        img_info = node_out["images"][0]
+                        break
+                if img_info:
+                    break
+            time.sleep(poll_interval_s)
+
+        if not img_info:
+            raise TimeoutError(f"ComfyUI prompt {prompt_id} did not produce an image within timeout.")
+
+        view = http.get(
+            f"{base}/view",
+            params={
+                "filename": img_info["filename"],
+                "subfolder": img_info.get("subfolder", ""),
+                "type": img_info.get("type", "output"),
+            },
+        )
+        view.raise_for_status()
+        sheet_path = out_dir / "turnaround_sheet.png"
+        sheet_path.write_bytes(view.content)
+        return {"turnaround_sheet": str(sheet_path), "concept_source": str(sheet_path)}
+    finally:
+        if own_client:
+            http.close()
+
+
 def run_concept_2d_provider(manifest: AssetManifest, preview_scene: trimesh.Scene, out_dir: Path) -> dict[str, Any]:
-    """Dispatches to the configured 2D concept provider with graceful local fallback."""
+    """Dispatches to Reference Upload, ComfyUI, Gemini Image, or Local Orthographic Turnaround."""
     provider_id = manifest.concept_2d.provider
+
+    # 1. Explicit uploaded 2D reference image
+    if provider_id == "reference_upload" and manifest.concept_2d.reference_image:
+        src = Path(manifest.concept_2d.reference_image)
+        if src.exists():
+            out_dir.mkdir(parents=True, exist_ok=True)
+            dst = out_dir / "turnaround_sheet.png"
+            shutil.copy2(src, dst)
+            return {
+                "provider": "reference_upload",
+                "note": f"Using uploaded 2D concept image ({src.name}).",
+                "artifacts": {"turnaround_sheet": str(dst), "concept_source": str(dst)},
+            }
+
+    # 2. Live ComfyUI SDXL / Flux
     if provider_id == "comfyui_sdxl" and os.getenv("COMFYUI_URL"):
-        # Ready hook for live ComfyUI SDXL / Flux multi-view workflow submission
+        artifacts = call_comfyui_turnaround(manifest, out_dir, os.environ["COMFYUI_URL"])
         return {
-            "provider": provider_id,
-            "note": f"ComfyUI endpoint configured at {os.getenv('COMFYUI_URL')}; synthesized turnaround sheet.",
-            "artifacts": generate_turnaround_sheet(manifest, preview_scene, out_dir),
-        }
-    if provider_id == "gemini_image" and os.getenv("GEMINI_API_KEY"):
-        return {
-            "provider": provider_id,
-            "note": "Gemini Image API key detected; turnaround sheet ready.",
-            "artifacts": generate_turnaround_sheet(manifest, preview_scene, out_dir),
+            "provider": "comfyui_sdxl",
+            "note": f"Rendered live 2D turnaround via ComfyUI ({os.environ['COMFYUI_URL']}).",
+            "artifacts": artifacts,
         }
 
-    # Default offline-ready procedural orthographic turnaround sheet
+    # 3. Live Gemini Image API
+    if provider_id == "gemini_image" and os.getenv("GEMINI_API_KEY"):
+        artifacts = call_gemini_image_concept(manifest, out_dir, os.environ["GEMINI_API_KEY"])
+        return {
+            "provider": "gemini_image",
+            "note": "Synthesized live 2D turnaround sheet via Gemini Image API.",
+            "artifacts": artifacts,
+        }
+
+    # 4. Offline-ready local orthographic turnaround fallback
+    fallback_reason = ""
+    if provider_id == "comfyui_sdxl":
+        fallback_reason = " (COMFYUI_URL unset — fell back to local orthographic turnaround)"
+    elif provider_id == "gemini_image":
+        fallback_reason = " (GEMINI_API_KEY unset — fell back to local orthographic turnaround)"
+    elif provider_id == "reference_upload":
+        fallback_reason = " (no uploaded image yet — fell back to local orthographic turnaround)"
+
     artifacts = generate_turnaround_sheet(manifest, preview_scene, out_dir)
     return {
         "provider": "procedural_turnaround",
-        "note": "Generated orthographic 4-view turnaround sheet locally (zero external API keys required).",
+        "note": f"Generated orthographic 4-view turnaround sheet locally{fallback_reason}.",
         "artifacts": artifacts,
     }
 
@@ -236,11 +377,20 @@ def register_concept_providers() -> None:
     )
     REGISTRY.register(
         ProviderMeta(
+            id="reference_upload",
+            kind="concept_2d",
+            label="Uploaded 2D Concept Image",
+            mode="local",
+            description="Uses a user-uploaded PNG/JPG concept sketch or turnaround sheet.",
+        )
+    )
+    REGISTRY.register(
+        ProviderMeta(
             id="comfyui_sdxl",
             kind="concept_2d",
             label="ComfyUI Multi-View SDXL / Flux",
             mode="local",
-            description="Calls a local/remote ComfyUI server to render consistent character turnarounds.",
+            description="Submits specs/workflows/comfyui_turnaround_sdxl.json to a live ComfyUI server.",
             requires_env=["COMFYUI_URL"],
         )
     )
@@ -250,7 +400,7 @@ def register_concept_providers() -> None:
             kind="concept_2d",
             label="Gemini Image Concept Generator",
             mode="api",
-            description="Generates high-detail 2D concept sheets via Google Gemini Image API.",
+            description="Generates 2D concept turnaround sheets via Google Gemini Image API.",
             requires_env=["GEMINI_API_KEY"],
         )
     )
