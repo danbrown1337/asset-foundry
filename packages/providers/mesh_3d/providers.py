@@ -375,6 +375,99 @@ def call_tripo_image_to_3d(
             http.close()
 
 
+def call_tripo_rig_model(
+    original_model_task_id: str,
+    out_dir: Path,
+    api_key: str,
+    spec: str = "mixamo",
+    out_format: str = "fbx",
+    model_version: str = "v3.0-20260909",
+    rig_type: str = "biped",
+    client: httpx.Client | None = None,
+    poll_interval_s: float = 3.0,
+    max_polls: int = 120,
+) -> dict[str, Any]:
+    """Calls Tripo3D OpenAPI v2 animate_rig (Mixamo/Blender humanoid skeleton) on an existing Tripo task_id."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ext = "fbx" if out_format == "fbx" else "glb"
+    cached_rig = out_dir / f"rigged_{spec}.{ext}"
+    rig_meta_path = out_dir / f"rigged_{spec}_meta.json"
+    if cached_rig.exists() and cached_rig.stat().st_size > 10240 and rig_meta_path.exists():
+        return json.loads(rig_meta_path.read_text(encoding="utf-8"))
+
+    headers = {"Authorization": f"Bearer {api_key}"}
+    own_client = client is None
+    http = client or httpx.Client(timeout=120.0)
+    try:
+        payload: dict[str, Any] = {
+            "type": "animate_rig",
+            "original_model_task_id": original_model_task_id,
+            "model_version": model_version,
+            "rig_type": rig_type,
+            "spec": spec,
+            "out_format": out_format,
+        }
+        create = http.post("https://api.tripo3d.ai/v2/openapi/task", headers=headers, json=payload)
+        if create.is_error:
+            # Retry without model_version if v2 endpoint expects default rig model
+            payload.pop("model_version", None)
+            create = http.post("https://api.tripo3d.ai/v2/openapi/task", headers=headers, json=payload)
+        if create.is_error:
+            raise RuntimeError(f"Tripo animate_rig creation failed ({create.status_code}): {create.text}")
+        rig_task_id = create.json()["data"]["task_id"]
+
+        model_url: str | None = None
+        data: dict[str, Any] = {}
+        for _ in range(max_polls):
+            poll = http.get(f"https://api.tripo3d.ai/v2/openapi/task/{rig_task_id}", headers=headers)
+            if poll.is_error:
+                raise RuntimeError(f"Tripo rig poll failed ({poll.status_code}): {poll.text}")
+            data = poll.json().get("data", {})
+            status = data.get("status")
+            if status == "success":
+                out = data.get("output", {})
+                model_url = out.get("model") or out.get("model_url") or out.get("pbr_model")
+                break
+            if status in ("failed", "cancelled", "unknown"):
+                raise RuntimeError(f"Tripo rig task {rig_task_id} failed: {data}")
+            time.sleep(poll_interval_s)
+
+        if not model_url:
+            raise TimeoutError(f"Tripo rig task {rig_task_id} timed out.")
+
+        dl = http.get(model_url, follow_redirects=True)
+        if dl.is_error:
+            raise RuntimeError(f"Tripo rigged model download failed ({dl.status_code})")
+
+        cached_rig.write_bytes(dl.content)
+        glb_path_str = str(cached_rig) if ext == "glb" else None
+        if ext == "fbx":
+            import shutil
+            import subprocess
+
+            assimp_bin = shutil.which("assimp")
+            if assimp_bin:
+                glb_out = out_dir / f"rigged_{spec}.glb"
+                subprocess.run([assimp_bin, "export", str(cached_rig), str(glb_out), "-fglb2"], check=True, capture_output=True)
+                glb_path_str = str(glb_out)
+
+        meta = {
+            "rig_task_id": rig_task_id,
+            "original_model_task_id": original_model_task_id,
+            "spec": spec,
+            "rig_type": rig_type,
+            "model_version": data.get("input", {}).get("model_version") or model_version,
+            "rigged_path": str(cached_rig),
+            "rigged_glb_path": glb_path_str,
+            "bytes": len(dl.content),
+        }
+        rig_meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")
+        return meta
+    finally:
+        if own_client:
+            http.close()
+
+
 def call_comfyui_hunyuan3d(
     concept_image: Path,
     out_dir: Path,

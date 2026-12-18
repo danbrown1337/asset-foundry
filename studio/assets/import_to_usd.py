@@ -45,12 +45,18 @@ def package_character(character_id: str, output_root: Path, version_tag: str = "
     for d in (char_dir, ver_dir, tex_dir, plates_dir):
         d.mkdir(parents=True, exist_ok=True)
 
-    # 1. Raw source.glb + native all-quad source_quad.fbx (Section 5 standard incoming path)
+    # 1. Raw source.glb + native all-quad source_quad.fbx + rigged Mixamo FBX/GLB (Section 5 incoming paths)
     src_glb = Path(record.outputs["game_glb"])
     dst_source_glb = char_dir / "source.glb"
     shutil.copy2(src_glb, dst_source_glb)
     if "tripo_quad_fbx" in record.outputs and Path(record.outputs["tripo_quad_fbx"]).exists():
-        shutil.copy2(record.outputs["tripo_quad_fbx"], char_dir / "source_quad.fbx")
+        fbx_src = Path(record.outputs["tripo_quad_fbx"])
+        shutil.copy2(fbx_src, char_dir / "source_quad.fbx")
+        stage_dir = fbx_src.parent
+        for extra_name in ("rigged_mixamo.fbx", "rigged_mixamo.glb", "tripo_render.webp"):
+            extra_p = stage_dir / extra_name
+            if extra_p.exists():
+                shutil.copy2(extra_p, char_dir / extra_name)
 
     # 2. Versioned production OpenUSD (.usda) + film package JSON
     src_usd = Path(record.outputs["film_usd"])
