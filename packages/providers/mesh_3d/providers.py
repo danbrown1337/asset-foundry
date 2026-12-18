@@ -229,15 +229,29 @@ def call_tripo_image_to_3d(
     side_image: Path | None = None,
     back_image: Path | None = None,
     quad: bool = True,
+    model_version: str = "v3.1-20260211",
+    geometry_quality: str = "detailed",
+    texture_quality: str = "detailed",
+    force_refresh: bool = False,
     client: httpx.Client | None = None,
     poll_interval_s: float = 3.0,
-    max_polls: int = 120,
+    max_polls: int = 160,
 ) -> Path:
-    """Calls Tripo3D OpenAPI v2 (multiview_to_model with auto left/right slot detection, or image_to_model)."""
+    """Calls Tripo3D OpenAPI v2 with v3.1 Ultra (detailed geo + detailed PBR + Front+Back multiview + quad)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     cached_raw = out_dir / "tripo_raw.glb"
-    if cached_raw.exists() and cached_raw.stat().st_size > 10240 and cached_raw.read_bytes()[:4] == b"glTF":
-        return cached_raw
+    meta_file = out_dir / "tripo_task_meta.json"
+    if not force_refresh and cached_raw.exists() and cached_raw.stat().st_size > 10240 and cached_raw.read_bytes()[:4] == b"glTF":
+        # Reuse cached file only if it already matches requested model_version (or was created offline/mocked)
+        if not meta_file.exists():
+            return cached_raw
+        try:
+            prev_meta = json.loads(meta_file.read_text(encoding="utf-8"))
+            if prev_meta.get("requested_model_version") == model_version:
+                return cached_raw
+        except Exception:
+            return cached_raw
+
     headers = {"Authorization": f"Bearer {api_key}"}
     own_client = client is None
     http = client or httpx.Client(timeout=120.0)
@@ -254,49 +268,42 @@ def call_tripo_image_to_3d(
 
     try:
         front_tok = _upload(concept_image)
-        use_multiview = (
-            side_image is not None
-            and back_image is not None
-            and side_image.exists()
-            and back_image.exists()
-        )
-        side_facing = "none"
+        use_multiview = back_image is not None and back_image.exists()
+        quality_opts: dict[str, Any] = {
+            "model_version": model_version,
+            "pbr": True,
+            "texture": True,
+            "quad": quad,
+            "geometry_quality": geometry_quality,
+            "texture_quality": texture_quality,
+            "texture_alignment": "original_image",
+        }
         if use_multiview:
-            side_tok = _upload(side_image)  # type: ignore[arg-type]
             back_tok = _upload(back_image)  # type: ignore[arg-type]
-            side_facing = _detect_side_plate_facing(side_image)  # type: ignore[arg-type]
-            # Tripo multiview_to_model slot order: [front, left, back, right]
-            left_slot = {"type": "png", "file_token": side_tok} if side_facing == "left" else {}
-            right_slot = {"type": "png", "file_token": side_tok} if side_facing == "right" else {}
+            # Use clean Front + Back [front, {}, back, {}] to lock back silhouette with zero side-profile distortion
             mv_payload: dict[str, Any] = {
                 "type": "multiview_to_model",
                 "files": [
                     {"type": "png", "file_token": front_tok},
-                    left_slot,
+                    {},
                     {"type": "png", "file_token": back_tok},
-                    right_slot,
+                    {},
                 ],
-                "pbr": True,
-                "texture": True,
-                "quad": quad,
+                **quality_opts,
             }
             create = http.post("https://api.tripo3d.ai/v2/openapi/task", headers=headers, json=mv_payload)
             if create.is_error:
                 single_payload: dict[str, Any] = {
                     "type": "image_to_model",
                     "file": {"type": "png", "file_token": front_tok},
-                    "pbr": True,
-                    "texture": True,
-                    "quad": quad,
+                    **quality_opts,
                 }
                 create = http.post("https://api.tripo3d.ai/v2/openapi/task", headers=headers, json=single_payload)
         else:
             single_payload = {
                 "type": "image_to_model",
                 "file": {"type": "png", "file_token": front_tok},
-                "pbr": True,
-                "texture": True,
-                "quad": quad,
+                **quality_opts,
             }
             create = http.post("https://api.tripo3d.ai/v2/openapi/task", headers=headers, json=single_payload)
 
@@ -305,6 +312,8 @@ def call_tripo_image_to_3d(
         task_id = create.json()["data"]["task_id"]
 
         glb_url: str | None = None
+        render_url: str | None = None
+        data: dict[str, Any] = {}
         for _ in range(max_polls):
             poll = http.get(f"https://api.tripo3d.ai/v2/openapi/task/{task_id}", headers=headers)
             if poll.is_error:
@@ -314,6 +323,7 @@ def call_tripo_image_to_3d(
             if status == "success":
                 out = data.get("output", {})
                 glb_url = out.get("pbr_model") or out.get("model") or out.get("base_model")
+                render_url = out.get("rendered_image")
                 break
             if status in ("failed", "cancelled", "unknown"):
                 raise RuntimeError(f"Tripo task {task_id} failed: {data}")
@@ -327,17 +337,31 @@ def call_tripo_image_to_3d(
             raise RuntimeError(f"Tripo GLB download failed ({dl.status_code}) from {glb_url.split('?')[0]}")
         out_path, converted_fbx = _convert_fbx_to_glb_if_needed(dl.content, out_dir)
 
-        (out_dir / "tripo_task_meta.json").write_text(
+        render_path_str = None
+        if render_url:
+            try:
+                r_img = http.get(render_url, follow_redirects=True)
+                if not r_img.is_error:
+                    rp = out_dir / "tripo_render.webp"
+                    rp.write_bytes(r_img.content)
+                    render_path_str = str(rp)
+            except Exception:
+                pass
+
+        meta_file.write_text(
             json.dumps(
                 {
                     "task_id": task_id,
+                    "requested_model_version": model_version,
+                    "actual_model_version": data.get("input", {}).get("model_version"),
+                    "geometry_quality": geometry_quality,
+                    "texture_quality": texture_quality,
                     "used_multiview": use_multiview,
-                    "side_facing": side_facing,
                     "quad": quad,
                     "converted_from_fbx": converted_fbx,
                     "task_type": data.get("type"),
-                    "model_version": data.get("model_version"),
                     "output_keys": list(data.get("output", {}).keys()),
+                    "rendered_image": render_path_str,
                     "download_bytes": len(dl.content),
                 },
                 indent=2,

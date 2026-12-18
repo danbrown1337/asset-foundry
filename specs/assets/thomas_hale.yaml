@@ -36,7 +36,7 @@ mesh_3d:
   target_height_m: 1.83
   facing: "-Z"
   pivot: bottom_center
-  lod_tris: [35000, 14000, 5000]
+  lod_tris: [120000, 35000, 12000]
   film_subdiv_ready: true
 textures:
   game_resolution: 1024
