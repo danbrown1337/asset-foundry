@@ -190,6 +190,8 @@ class PipelineRunner:
                         back_image=Path(back_path_str) if back_path_str else None,
                     )
                     artifacts = {"master_glb": stats["master_glb"]}
+                    if stats.get("tripo_quad_fbx"):
+                        artifacts["tripo_quad_fbx"] = stats["tripo_quad_fbx"]
                     metrics = {
                         "mode": stats["generation_mode"],
                         "archetype": stats["archetype"],
@@ -217,9 +219,36 @@ class PipelineRunner:
 
                 elif stage == StageName.UV_BAKE_PBR:
                     pbr_maps = synthesize_pbr_maps(manifest, out_dir, resolution=manifest.textures.game_resolution)
-                    # Only regenerate procedural scene if we didn't synthesize a live AI neural mesh
                     synth_res = stage_results.get(StageName.SYNTHESIZE_3D)
-                    if not (synth_res and synth_res.metrics.get("ai_backend_live")):
+                    if synth_res and synth_res.metrics.get("ai_backend_live"):
+                        # Extract real embedded 2K PBR textures directly from the live AI sculpt!
+                        scene = _ensure_scene()
+                        for g in scene.geometry.values():
+                            mat = getattr(getattr(g, "visual", None), "material", None)
+                            if mat is None:
+                                continue
+                            if getattr(mat, "baseColorTexture", None) is not None:
+                                p = out_dir / "albedo.png"
+                                mat.baseColorTexture.convert("RGB").save(p)
+                                pbr_maps["albedo"] = str(p)
+                            if getattr(mat, "normalTexture", None) is not None:
+                                p = out_dir / "normal.png"
+                                mat.normalTexture.convert("RGB").save(p)
+                                pbr_maps["normal"] = str(p)
+                            if getattr(mat, "metallicRoughnessTexture", None) is not None:
+                                mr = mat.metallicRoughnessTexture.convert("RGB")
+                                p_orm = out_dir / "orm.png"
+                                mr.save(p_orm)
+                                pbr_maps["orm"] = str(p_orm)
+                                _, g_ch, b_ch = mr.split()
+                                p_r = out_dir / "roughness.png"
+                                p_m = out_dir / "metallic.png"
+                                g_ch.save(p_r)
+                                b_ch.save(p_m)
+                                pbr_maps["roughness"] = str(p_r)
+                                pbr_maps["metallic"] = str(p_m)
+                            break
+                    else:
                         current_scene, _ = generate_procedural_scene(manifest, pbr_maps=pbr_maps)
                     artifacts = dict(pbr_maps)
                     metrics = {
