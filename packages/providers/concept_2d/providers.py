@@ -317,17 +317,25 @@ def run_concept_2d_provider(manifest: AssetManifest, preview_scene: trimesh.Scen
     """Dispatches to Reference Upload, ComfyUI, Gemini Image, or Local Orthographic Turnaround."""
     provider_id = manifest.concept_2d.provider
 
-    # 1. Explicit uploaded 2D reference image
+    # 1. Explicit uploaded 2D reference image (auto-slices 4-view sheets into frontal_plate + RGBA cutout)
     if provider_id == "reference_upload" and manifest.concept_2d.reference_image:
         src = Path(manifest.concept_2d.reference_image)
+        if not src.is_absolute():
+            src = FOUNDRY_ROOT / src
         if src.exists():
+            from packages.providers.concept_2d.sheet_slicer import slice_turnaround_sheet
+
             out_dir.mkdir(parents=True, exist_ok=True)
             dst = out_dir / "turnaround_sheet.png"
-            shutil.copy2(src, dst)
+            Image.open(src).convert("RGB").save(dst, format="PNG")
+            sliced = slice_turnaround_sheet(dst, out_dir)
+            artifacts = {"turnaround_sheet": str(dst), **sliced["artifacts"]}
+            # Point 2D-to-3D concept_source at the clean single frontal cutout (prevents multi-view fusion!)
+            artifacts["concept_source"] = artifacts.get("frontal_plate_rgba") or artifacts.get("frontal_plate") or str(dst)
             return {
                 "provider": "reference_upload",
-                "note": f"Using uploaded 2D concept image ({src.name}).",
-                "artifacts": {"turnaround_sheet": str(dst), "concept_source": str(dst)},
+                "note": f"Ingested {src.name} and auto-sliced {sliced['panel_count']} orthographic plates + frontal RGBA cutout.",
+                "artifacts": artifacts,
             }
 
     # 2. Live ComfyUI SDXL / Flux

@@ -1,0 +1,56 @@
+id: thomas_hale
+name: Thomas Hale
+version: 0.1.0
+category: character
+style_bible: echoes_of_1928
+description: "Echoes of 1928 (Scene 4: m04_sh_010) — Commanding 1928 industrialist & twin brother to Victor Hale (shared base head sculpt). Tailored warm tobacco-brown tweed three-piece suit, ochre silk tie, cognac brogues."
+tags:
+  - echoes-of-1928
+  - manor_1928_estate
+  - film-hero
+  - twin-base
+  - facial-rig
+concept_2d:
+  provider: reference_upload
+  reference_image: specs/uploads/thomas_hale/thomas_hale_turnaround.jpg
+  prompt: "character model sheet turnaround, Thomas Hale, early 30s commanding industrialist, stern gaze, slicked-back dark pomade hair, square strong jaw. Wearing a tailored tobacco brown tweed three-piece suit, matching waistcoat and trousers, ivory dress shirt, ochre gold silk tie, polished cognac brogue oxfords. Neutral A-pose, arms 35 degrees, Arcane tier stylized cinematic quality, flat 50% neutral grey background."
+  views: [front, three_quarter, side, back]
+  seed: 19284
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: local_stub
+  procedural:
+    archetype: cinematic_1928
+    primary_color: "#6c5540"
+    secondary_color: "#9b6d37"
+    emissive_color: "#c9a66b"
+    bulk: 1.02
+    armor_coverage: 0.55
+    horn_or_barrel_scale: 1.0
+    detail_density: 0.85
+    wear_amount: 0.24
+    metallic_level: 0.08
+    subdivision_level: 3
+    seed: 19284
+  target_height_m: 1.83
+  facing: "-Z"
+  pivot: bottom_center
+  lod_tris: [35000, 14000, 5000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 4096
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 4
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: rigify_film_biped
+  facial_blendshapes: true
+  animations: [Idle, Walk, CommandGesture, Confront, TurnAway]
+export:
+  profiles: [film_usd, game_godot, sprite_2d]
+  godot_drop_in_path: assets/characters/thomas_hale/source.glb
+  film_asset_path: assets/characters/thomas_hale/v001/thomas_hale.usda

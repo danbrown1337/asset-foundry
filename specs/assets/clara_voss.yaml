@@ -1,0 +1,55 @@
+id: clara_voss
+name: Clara Voss
+version: 0.1.0
+category: character
+style_bible: echoes_of_1928
+description: "Echoes of 1928 (Scene 3: m03_sh_010) — Mysterious 1928 cabaret chanteuse. Crimson velvet Art-Deco drop-waist gown with gold geometric trim, dark finger-wave bob, T-strap heels, detached gold locket (chest)."
+tags:
+  - echoes-of-1928
+  - noir_street_1928
+  - film-hero
+  - facial-rig
+concept_2d:
+  provider: reference_upload
+  reference_image: specs/uploads/clara_voss/clara_voss_turnaround.jpg
+  prompt: "character model sheet turnaround, Clara Voss, late 20s charismatic 1928 chanteuse, sculpted cheekbones, dark finger-wave bob haircut. Wearing a structured drop-waist crimson oxblood velvet cocktail gown with gold Art Deco geometric embroidered trim, gold pendant locket necklace, vintage black leather T-strap heeled shoes. Neutral A-pose, arms 35 degrees, stylized cinematic 3D realism, flat 50% grey backdrop."
+  views: [front, three_quarter, side, back]
+  seed: 19283
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: local_stub
+  procedural:
+    archetype: cinematic_1928
+    primary_color: "#55131c"
+    secondary_color: "#bfa05e"
+    emissive_color: "#d4af5a"
+    bulk: 0.88
+    armor_coverage: 0.40
+    horn_or_barrel_scale: 1.0
+    detail_density: 0.88
+    wear_amount: 0.18
+    metallic_level: 0.22
+    subdivision_level: 3
+    seed: 19283
+  target_height_m: 1.68
+  facing: "-Z"
+  pivot: bottom_center
+  lod_tris: [35000, 14000, 5000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 4096
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 4
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: rigify_film_biped
+  facial_blendshapes: true
+  animations: [Idle, Walk, StageSinging, TurnLook, Whisper]
+export:
+  profiles: [film_usd, game_godot, sprite_2d]
+  godot_drop_in_path: assets/characters/clara_voss/source.glb
+  film_asset_path: assets/characters/clara_voss/v001/clara_voss.usda

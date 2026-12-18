@@ -1,0 +1,55 @@
+id: julian_vance
+name: Julian Vance
+version: 0.1.0
+category: character
+style_bible: echoes_of_1928
+description: "Echoes of 1928 (Scene 1: m01_sh_010) — Distressed heir undergoing hypnotic regression. Separated midnight navy wool overcoat over charcoal turtleneck & wool trousers, brown lace-up boots, detached steel wristwatch (hand_L)."
+tags:
+  - echoes-of-1928
+  - hypno_study_present
+  - film-hero
+  - facial-rig
+concept_2d:
+  provider: reference_upload
+  reference_image: specs/uploads/julian_vance/julian_vance_turnaround.jpg
+  prompt: "character model sheet turnaround, Julian Vance, late 20s brooding aristocrat, tired expressive eyes, wavy dark brown hair. Wearing an open midnight navy wool overcoat over charcoal ribbed turtleneck sweater, dark charcoal wool trousers, brown leather lace-up boots, vintage steel wristwatch on left wrist. Neutral A-pose, arms 35 degrees, prestige stylized realistic 3D animation aesthetic, flat 50% grey background."
+  views: [front, three_quarter, side, back]
+  seed: 19282
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: local_stub
+  procedural:
+    archetype: cinematic_1928
+    primary_color: "#222938"
+    secondary_color: "#3c3e42"
+    emissive_color: "#b8c0cc"
+    bulk: 0.96
+    armor_coverage: 0.45
+    horn_or_barrel_scale: 1.0
+    detail_density: 0.82
+    wear_amount: 0.30
+    metallic_level: 0.10
+    subdivision_level: 3
+    seed: 19282
+  target_height_m: 1.80
+  facing: "-Z"
+  pivot: bottom_center
+  lod_tris: [35000, 14000, 5000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 4096
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 4
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: rigify_film_biped
+  facial_blendshapes: true
+  animations: [Idle, Walk, ReclineArmchair, TranceBreathing, Startled]
+export:
+  profiles: [film_usd, game_godot, sprite_2d]
+  godot_drop_in_path: assets/characters/julian_vance/source.glb
+  film_asset_path: assets/characters/julian_vance/v001/julian_vance.usda

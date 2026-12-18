@@ -1,0 +1,55 @@
+id: dr_arthur_crane
+name: Dr. Arthur Crane
+version: 0.1.0
+category: character
+style_bible: echoes_of_1928
+description: "Echoes of 1928 (Scene 1: m01_sh_010) — Consulting hypnotherapist & psychoanalyst. Tailored charcoal three-piece wool suit, emerald silk tie, detached rigid spectacles (head) & pocket-watch Albert chain (chest)."
+tags:
+  - echoes-of-1928
+  - hypno_study_present
+  - film-hero
+  - facial-rig
+concept_2d:
+  provider: reference_upload
+  reference_image: specs/uploads/dr_arthur_crane/dr_arthur_crane_turnaround.jpg
+  prompt: "character model sheet turnaround, Dr. Arthur Crane, early 50s distinguished psychoanalyst, sharp analytical eyes, neatly trimmed silver-streaked hair and salt-and-pepper beard. Wearing a tailored 1920s charcoal wool three-piece suit, matching waistcoat, high-collar cream dress shirt, emerald silk knit tie, round gold spectacles, pocket-watch Albert chain across vest, oxblood Oxfords. Neutral A-pose, arms 35 degrees, Arcane and Love Death and Robots prestige stylized 3D animation style, flat 50% grey background."
+  views: [front, three_quarter, side, back]
+  seed: 19281
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: local_stub
+  procedural:
+    archetype: cinematic_1928
+    primary_color: "#343537"
+    secondary_color: "#1c5c44"
+    emissive_color: "#c9a66b"
+    bulk: 1.0
+    armor_coverage: 0.5
+    horn_or_barrel_scale: 1.0
+    detail_density: 0.85
+    wear_amount: 0.25
+    metallic_level: 0.12
+    subdivision_level: 3
+    seed: 19281
+  target_height_m: 1.82
+  facing: "-Z"
+  pivot: bottom_center
+  lod_tris: [35000, 14000, 5000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 4096
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 4
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: rigify_film_biped
+  facial_blendshapes: true
+  animations: [Idle, Walk, SitConsultation, GestureHypnosis, Talk]
+export:
+  profiles: [film_usd, game_godot, sprite_2d]
+  godot_drop_in_path: assets/characters/dr_arthur_crane/source.glb
+  film_asset_path: assets/characters/dr_arthur_crane/v001/dr_arthur_crane.usda

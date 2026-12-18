@@ -1,0 +1,37 @@
+{
+  "project_name": "echoes-of-1928",
+  "target_kind": "film",
+  "foundry_root": "../asset-foundry",
+  "assets": [
+    {
+      "asset_id": "dr_arthur_crane",
+      "version": "0.1.0",
+      "profile": "film_usd",
+      "dest_path": "assets/characters/dr_arthur_crane/v001/dr_arthur_crane.usda"
+    },
+    {
+      "asset_id": "julian_vance",
+      "version": "0.1.0",
+      "profile": "film_usd",
+      "dest_path": "assets/characters/julian_vance/v001/julian_vance.usda"
+    },
+    {
+      "asset_id": "clara_voss",
+      "version": "0.1.0",
+      "profile": "film_usd",
+      "dest_path": "assets/characters/clara_voss/v001/clara_voss.usda"
+    },
+    {
+      "asset_id": "thomas_hale",
+      "version": "0.1.0",
+      "profile": "film_usd",
+      "dest_path": "assets/characters/thomas_hale/v001/thomas_hale.usda"
+    },
+    {
+      "asset_id": "victor_hale",
+      "version": "0.1.0",
+      "profile": "film_usd",
+      "dest_path": "assets/characters/victor_hale/v001/victor_hale.usda"
+    }
+  ]
+}

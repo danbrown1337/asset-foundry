@@ -235,3 +235,47 @@ def test_fastapi_endpoints() -> None:
     r_glb = client.get("/api/assets/shambler/artifact/game_glb")
     assert r_glb.status_code == 200
     assert len(r_glb.content) > 2048
+
+
+def test_echoes_of_1928_sheet_slicer_and_usd_packaging(tmp_path: Path) -> None:
+    from packages.providers.concept_2d.sheet_slicer import slice_turnaround_sheet
+    from studio.assets.import_to_usd import package_character
+
+    # Verify automatic 4-panel slicing on Dr. Arthur Crane's real Drive turnaround
+    crane_sheet = Path("specs/uploads/dr_arthur_crane/dr_arthur_crane_turnaround.jpg")
+    if crane_sheet.exists():
+        sliced = slice_turnaround_sheet(crane_sheet, tmp_path / "sliced")
+        assert sliced["panel_count"] == 4
+        assert Path(sliced["artifacts"]["frontal_plate"]).exists()
+        assert Path(sliced["artifacts"]["frontal_plate_rgba"]).exists()
+
+    # Verify detached rigid props + separated coat/inner garment layers on Dr. Crane & Clara Voss
+    crane_manifest = load_manifest("dr_arthur_crane")
+    crane_scene, crane_stats = generate_procedural_scene(crane_manifest)
+    assert abs(crane_stats["dimensions_m"][1] - 1.82) < 0.02
+    assert "prop_spectacles" in crane_scene.geometry
+    assert "prop_watch_chain" in crane_scene.geometry
+    assert "garment_outer_coat" in crane_scene.geometry
+    assert "garment_inner" in crane_scene.geometry
+
+    clara_manifest = load_manifest("clara_voss")
+    clara_scene, clara_stats = generate_procedural_scene(clara_manifest)
+    assert abs(clara_stats["dimensions_m"][1] - 1.68) < 0.02
+    assert "prop_locket" in clara_scene.geometry
+    assert "garment_trousers_or_skirt" in clara_scene.geometry
+
+    # Verify twin parity between Thomas Hale and Victor Hale
+    _, thomas_stats = generate_procedural_scene(load_manifest("thomas_hale"))
+    _, victor_stats = generate_procedural_scene(load_manifest("victor_hale"))
+    assert thomas_stats["twin_source"] == victor_stats["twin_source"] == "hale_twin_head_v1"
+    assert abs(thomas_stats["dimensions_m"][1] - 1.83) < 0.02
+    assert abs(victor_stats["dimensions_m"][1] - 1.83) < 0.02
+
+    # Verify Section 5 import_to_usd packaging
+    pkg = package_character("dr_arthur_crane", tmp_path / "echoes_out")
+    assert Path(pkg["source_glb"]).exists()
+    assert Path(pkg["usd"]).exists()
+    usd_text = Path(pkg["usd"]).read_text(encoding="utf-8")
+    assert 'def Mesh "prop_spectacles"' in usd_text
+    assert 'def Mesh "garment_outer_coat"' in usd_text
+

@@ -1,0 +1,22 @@
+id: echoes_of_1928
+name: Echoes of 1928 — Prestige Stylized 3D Cinema (AgX)
+description: Visual hierarchy matching Arcane / Spider-Verse / Love Death & Robots. Plane-broken facial sculpts, weighted wool/tweed/velvet weaves, neutral #808080 ingestion backdrop, 35-deg A-pose, separated layered garments, and detached bone-parented props.
+doc_id: 002_echoes_of_1928
+units: meters
+up_axis: Y
+render_engine: cycles_agx
+a_pose_arm_angle_deg: 35
+ingestion_backdrop_hex: "#808080"
+palettes:
+  hypno_study_present:
+    charcoal: "#343537"
+    mahogany: "#4c2824"
+    vintage_tweed: "#6c5540"
+    brushed_brass: "#c9a66b"
+    emerald_velvet: "#1c5c44"
+  noir_1928:
+    midnight_navy: "#222938"
+    oxblood_velvet: "#55131c"
+    tarnished_gold: "#bfa05e"
+    ivory_silk: "#eceae4"
+    slate_pinstripe: "#2e2f33"

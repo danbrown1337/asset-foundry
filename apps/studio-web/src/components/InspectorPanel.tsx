@@ -129,6 +129,7 @@ export const InspectorPanel: React.FC<InspectorPanelProps> = ({
             <div className="field">
               <label>Base Archetype</label>
               <select value={p.archetype} onChange={(e) => updateProc({ archetype: e.target.value })}>
+                <option value="cinematic_1928">Cinematic 1928 Character (A-Pose Film)</option>
                 <option value="gothic_creature">Gothic Creature / Beast</option>
                 <option value="hero_sentinel">Hero Character / Sentinel</option>
                 <option value="fps_weapon">FPS Hard-Surface Weapon</option>

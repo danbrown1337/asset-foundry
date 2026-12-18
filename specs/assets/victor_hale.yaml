@@ -1,0 +1,56 @@
+id: victor_hale
+name: Victor Hale
+version: 0.1.0
+category: character
+style_bible: echoes_of_1928
+description: "Echoes of 1928 (Scene 5: m05_sh_010) — Reclusive twin brother to Thomas Hale (1:1 facial/height twin parity with fatigue sculpt). Split-panel charcoal double-breasted wool overcoat, dark pinstripe trousers, silver tie, black leather gloves."
+tags:
+  - echoes-of-1928
+  - noir_street_1928
+  - film-hero
+  - twin-parity
+  - facial-rig
+concept_2d:
+  provider: reference_upload
+  reference_image: specs/uploads/victor_hale/victor_hale_turnaround.jpg
+  prompt: "character model sheet turnaround, Victor Hale, early 30s reclusive twin to Thomas Hale, identical bone structure and height with hollow cheeks and intense fatigue, slicked-back dark hair. Wearing a tailored charcoal double-breasted wool overcoat with split back vent, dark pinstripe trousers, crisp white collar shirt, silver-grey silk tie, black leather gloves, polished black leather shoes. Neutral A-pose, arms 35 degrees, prestige stylized 3D animated cinema fidelity, neutral 50% grey background."
+  views: [front, three_quarter, side, back]
+  seed: 19285
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: local_stub
+  procedural:
+    archetype: cinematic_1928
+    primary_color: "#262729"
+    secondary_color: "#7b8088"
+    emissive_color: "#94a3b8"
+    bulk: 1.02
+    armor_coverage: 0.65
+    horn_or_barrel_scale: 1.0
+    detail_density: 0.86
+    wear_amount: 0.28
+    metallic_level: 0.10
+    subdivision_level: 3
+    seed: 19285
+  target_height_m: 1.83
+  facing: "-Z"
+  pivot: bottom_center
+  lod_tris: [35000, 14000, 5000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 4096
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 4
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: rigify_film_biped
+  facial_blendshapes: true
+  animations: [Idle, Walk, WorkshopInspect, Tremble, Confront]
+export:
+  profiles: [film_usd, game_godot, sprite_2d]
+  godot_drop_in_path: assets/characters/victor_hale/source.glb
+  film_asset_path: assets/characters/victor_hale/v001/victor_hale.usda

@@ -58,6 +58,45 @@ export const Workbench2D: React.FC<Workbench2DProps> = ({ mode, manifest, build 
             <strong>Prompt:</strong> {manifest.concept_2d.prompt}
           </div>
         </div>
+        {build.outputs.frontal_plate && (
+          <div className="section-card">
+            <div className="section-title">
+              <span>Pre-Flight Cropped Orthographic Plates (2D→3D Ingestion Ready)</span>
+              {build.outputs.frontal_plate_rgba && (
+                <a
+                  className="btn sm primary"
+                  href={artifactUrl(manifest.id, "frontal_plate_rgba", bust)}
+                  download={`${manifest.id}_frontal_rgba.png`}
+                >
+                  <Download size={12} /> Frontal RGBA Cutout
+                </a>
+              )}
+            </div>
+            <div className="pbr-grid">
+              {(["frontal_plate", "three_quarter_plate", "side_plate", "back_plate"] as const)
+                .filter((k) => Boolean(build.outputs[k]))
+                .map((k) => (
+                  <div key={k} className="pbr-tile">
+                    <img
+                      src={artifactUrl(manifest.id, k, bust)}
+                      alt={k}
+                      style={{ objectFit: "contain", background: "#7e7e7e" }}
+                    />
+                    <div className="pbr-tile-caption">
+                      <span>{k.replace(/_/g, " ")}</span>
+                      <a
+                        href={artifactUrl(manifest.id, k, bust)}
+                        download={`${manifest.id}_${k}.png`}
+                        style={{ color: "#38bdf8", textDecoration: "none" }}
+                      >
+                        PNG
+                      </a>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
       </div>
     );
   }

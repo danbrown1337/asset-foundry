@@ -67,22 +67,37 @@ def export_film_usd(
         "    {",
     ]
 
-    # Define UsdPreviewSurface PBR materials
-    mat_defs = [
-        ("M_Primary_PBR", manifest.mesh_3d.procedural.primary_color, manifest.mesh_3d.procedural.metallic_level * 0.45, 0.42 + manifest.mesh_3d.procedural.wear_amount * 0.45),
-        ("M_Armor_PBR", manifest.mesh_3d.procedural.secondary_color, min(1.0, 0.35 + manifest.mesh_3d.procedural.metallic_level * 0.65), 0.25 + manifest.mesh_3d.procedural.wear_amount * 0.35),
-        ("M_Emissive_Rune", manifest.mesh_3d.procedural.emissive_color, 0.1, 0.2),
-    ]
-    for mat_name, hex_col, metallic, roughness in mat_defs:
-        h = hex_col.lstrip("#")
-        r, g, b = (int(h[i : i + 2], 16) / 255.0 for i in (0, 2, 4)) if len(h) == 6 else (0.7, 0.7, 0.7)
-        emissive_line = (
-            f"                color3f inputs:emissiveColor = ({r:.4f}, {g:.4f}, {b:.4f})"
-            if "Emissive" in mat_name
-            else "                color3f inputs:emissiveColor = (0.0, 0.0, 0.0)"
-        )
+    # Define UsdPreviewSurface PBR materials dynamically from every sub-mesh in the scene
+    part_to_mat: dict[str, str] = {}
+    emitted_mats: set[str] = set()
+    for part_name, geom in scene.geometry.items():
+        if not isinstance(geom, trimesh.Trimesh):
+            continue
+        mat = getattr(geom.visual, "material", None)
+        mat_name = _usd_ident(getattr(mat, "name", None) or f"M_{part_name}")
+        part_to_mat[part_name] = mat_name
+        if mat_name in emitted_mats:
+            continue
+        emitted_mats.add(mat_name)
+
+        bcf = getattr(mat, "baseColorFactor", None)
+        if bcf is not None and len(bcf) >= 3:
+            scale_c = 255.0 if float(np.max(bcf[:3])) > 1.0 else 1.0
+            r, g, b = (float(bcf[i]) / scale_c for i in range(3))
+        else:
+            r, g, b = (0.65, 0.65, 0.65)
+
+        em_f = getattr(mat, "emissiveFactor", None)
+        if em_f is not None and len(em_f) >= 3:
+            er, eg, eb = (float(em_f[i]) for i in range(3))
+        else:
+            er, eg, eb = (0.0, 0.0, 0.0)
+
+        metallic = float(getattr(mat, "metallicFactor", 0.05) or 0.05)
+        roughness = float(getattr(mat, "roughnessFactor", 0.65) or 0.65)
         albedo_ref = f"./textures/albedo{udim_suffix}"
         normal_ref = f"./textures/normal{udim_suffix}"
+
         lines.extend(
             [
                 f'        def Material "{mat_name}"',
@@ -93,7 +108,7 @@ def export_film_usd(
                 "            {",
                 '                uniform token info:id = "UsdPreviewSurface"',
                 f"                color3f inputs:diffuseColor = ({r:.4f}, {g:.4f}, {b:.4f})",
-                emissive_line,
+                f"                color3f inputs:emissiveColor = ({er:.4f}, {eg:.4f}, {eb:.4f})",
                 f"                float inputs:metallic = {metallic:.3f}",
                 f"                float inputs:roughness = {roughness:.3f}",
                 '                string inputs:foundryAlbedoMap = "' + albedo_ref + '"',
@@ -105,12 +120,6 @@ def export_film_usd(
         )
 
     lines.extend(["    }", "", '    def Scope "Geometry"', "    {"])
-
-    part_to_mat = {
-        "body_primary": "M_Primary_PBR",
-        "armor_secondary": "M_Armor_PBR",
-        "emissive_runes": "M_Emissive_Rune",
-    }
 
     for part_name, geom in scene.geometry.items():
         if not isinstance(geom, trimesh.Trimesh) or len(geom.faces) == 0:
