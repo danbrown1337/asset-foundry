@@ -125,55 +125,99 @@ def call_tripo_image_to_3d(
     concept_image: Path,
     out_dir: Path,
     api_key: str,
+    side_image: Path | None = None,
+    back_image: Path | None = None,
+    quad: bool = True,
     client: httpx.Client | None = None,
     poll_interval_s: float = 3.0,
     max_polls: int = 120,
 ) -> Path:
-    """Calls Tripo3D OpenAPI v2 (upload -> image_to_model -> poll -> download .glb)."""
+    """Calls Tripo3D OpenAPI v2 (multiview_to_model when front+side+back plates exist, else image_to_model)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     headers = {"Authorization": f"Bearer {api_key}"}
     own_client = client is None
-    http = client or httpx.Client(timeout=90.0)
-    try:
+    http = client or httpx.Client(timeout=120.0)
+
+    def _upload(img_path: Path) -> str:
         up = http.post(
             "https://api.tripo3d.ai/v2/openapi/upload",
             headers=headers,
-            files={"file": (concept_image.name, concept_image.read_bytes(), "image/png")},
+            files={"file": (img_path.name, img_path.read_bytes(), "image/png")},
         )
-        up.raise_for_status()
-        image_token = up.json()["data"]["image_token"]
+        if up.is_error:
+            raise RuntimeError(f"Tripo upload failed ({up.status_code}): {up.text}")
+        return up.json()["data"]["image_token"]
 
-        create = http.post(
-            "https://api.tripo3d.ai/v2/openapi/task",
-            headers=headers,
-            json={
-                "type": "image_to_model",
-                "file": {"type": "png", "file_token": image_token},
-                "pbr": True,
-            },
+    try:
+        front_tok = _upload(concept_image)
+        use_multiview = (
+            side_image is not None
+            and back_image is not None
+            and side_image.exists()
+            and back_image.exists()
         )
-        create.raise_for_status()
+        if use_multiview:
+            side_tok = _upload(side_image)  # type: ignore[arg-type]
+            back_tok = _upload(back_image)  # type: ignore[arg-type]
+            # Tripo multiview_to_model expects [front, left, back, right]
+            mv_payload: dict[str, Any] = {
+                "type": "multiview_to_model",
+                "files": [
+                    {"type": "png", "file_token": front_tok},
+                    {"type": "png", "file_token": side_tok},
+                    {"type": "png", "file_token": back_tok},
+                    {},
+                ],
+                "pbr": True,
+                "texture": True,
+                "quad": quad,
+            }
+            create = http.post("https://api.tripo3d.ai/v2/openapi/task", headers=headers, json=mv_payload)
+            if create.is_error:
+                # Fallback to single-view image_to_model if account/model rejects multiview parameters
+                single_payload: dict[str, Any] = {
+                    "type": "image_to_model",
+                    "file": {"type": "png", "file_token": front_tok},
+                    "pbr": True,
+                    "texture": True,
+                    "quad": quad,
+                }
+                create = http.post("https://api.tripo3d.ai/v2/openapi/task", headers=headers, json=single_payload)
+        else:
+            single_payload = {
+                "type": "image_to_model",
+                "file": {"type": "png", "file_token": front_tok},
+                "pbr": True,
+                "texture": True,
+                "quad": quad,
+            }
+            create = http.post("https://api.tripo3d.ai/v2/openapi/task", headers=headers, json=single_payload)
+
+        if create.is_error:
+            raise RuntimeError(f"Tripo task creation failed ({create.status_code}): {create.text}")
         task_id = create.json()["data"]["task_id"]
 
         glb_url: str | None = None
         for _ in range(max_polls):
             poll = http.get(f"https://api.tripo3d.ai/v2/openapi/task/{task_id}", headers=headers)
-            poll.raise_for_status()
+            if poll.is_error:
+                raise RuntimeError(f"Tripo poll failed ({poll.status_code}): {poll.text}")
             data = poll.json().get("data", {})
             status = data.get("status")
             if status == "success":
                 out = data.get("output", {})
-                glb_url = out.get("pbr_model") or out.get("model")
+                glb_url = out.get("pbr_model") or out.get("model") or out.get("base_model")
                 break
-            if status in ("failed", "cancelled"):
+            if status in ("failed", "cancelled", "unknown"):
                 raise RuntimeError(f"Tripo task {task_id} failed: {data}")
             time.sleep(poll_interval_s)
 
         if not glb_url:
             raise TimeoutError(f"Tripo task {task_id} timed out.")
 
-        dl = http.get(glb_url)
-        dl.raise_for_status()
+        dl = http.get(glb_url, follow_redirects=True)
+        if dl.is_error:
+            raise RuntimeError(f"Tripo GLB download failed ({dl.status_code}) from {glb_url.split('?')[0]}")
         out_path = out_dir / "tripo_raw.glb"
         out_path.write_bytes(dl.content)
         return out_path

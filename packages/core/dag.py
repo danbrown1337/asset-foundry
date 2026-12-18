@@ -385,7 +385,8 @@ class PipelineRunner:
         asset_builds = self.builds_dir / record.asset_id
         asset_builds.mkdir(parents=True, exist_ok=True)
         (asset_builds / f"{record.build_id}.json").write_text(record.model_dump_json(indent=2), encoding="utf-8")
-        (asset_builds / "latest.json").write_text(record.model_dump_json(indent=2), encoding="utf-8")
+        if record.status == StageStatus.COMPLETED:
+            (asset_builds / "latest.json").write_text(record.model_dump_json(indent=2), encoding="utf-8")
 
     def get_latest_build(self, asset_id: str) -> BuildRecord | None:
         latest = self.builds_dir / asset_id / "latest.json"
