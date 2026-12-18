@@ -279,3 +279,16 @@ def test_echoes_of_1928_sheet_slicer_and_usd_packaging(tmp_path: Path) -> None:
     assert 'def Mesh "ai_' in usd_text or 'def Mesh "prop_spectacles"' in usd_text
     assert 'def Skeleton "Rig"' in usd_text
 
+
+def test_film_lookdev_and_unreal_bridge() -> None:
+    from packages.blender_workers import film_lookdev_prep
+    from packages.exporters import unreal_sequencer_import
+
+    assert "hypno_study_present" in film_lookdev_prep.PALETTE_PRESETS
+    assert "noir_1928" in film_lookdev_prep.PALETTE_PRESETS
+    assert "Jaw_Open" in film_lookdev_prep.LIPSYNC_SHAPE_KEYS
+    assert "Viseme_AA" in film_lookdev_prep.LIPSYNC_SHAPE_KEYS
+    ue_ids = [cid for cid, _, _ in unreal_sequencer_import.CHARACTERS]
+    assert ue_ids == ["dr_arthur_crane", "julian_vance", "clara_voss", "thomas_hale", "victor_hale"]
+
+
