@@ -304,4 +304,40 @@ def test_wardrobe_and_head_swap_modules() -> None:
     assert callable(wardrobe.main)
 
 
+def test_movie_assembly_engine_schema_and_lipsync(tmp_path: Path) -> None:
+    import math
+    import struct
+    import wave
+
+    from studio.shots.lipsync import generate_lipsync_curves, read_wav_duration_s
+    from studio.shots.schema import load_movie_manifest
+
+    manifest = load_movie_manifest("specs/movies/echoes_of_1928_pilot.yaml")
+    assert manifest.movie_id == "echoes_of_1928_pilot"
+    assert len(manifest.shots) == 3
+    assert "production" in manifest.render_profiles
+
+    # Synthesize a 1.0s 16-bit PCM WAV and verify duration + RMS lip-sync curve generation
+    wav_path = tmp_path / "line.wav"
+    sr = 16000
+    raw = bytearray()
+    for i in range(sr):
+        val = int(0.4 * math.sin(2.0 * math.pi * 220.0 * (i / sr)) * 32767)
+        raw += struct.pack("<h", val)
+    with wave.open(str(wav_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(bytes(raw))
+
+    assert abs(read_wav_duration_s(wav_path) - 1.0) < 0.01
+    out_json = tmp_path / "lip_sync.json"
+    curves = generate_lipsync_curves(wav_path, fps=24, fallback_duration_s=1.0, out_json=out_json)
+    assert curves["total_frames"] == 24
+    assert out_json.exists()
+    assert "Jaw_Open" in curves["frames"]["12"]
+    assert "Blink_L" in curves["frames"]["12"]
+
+
+
 

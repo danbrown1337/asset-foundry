@@ -1,0 +1,94 @@
+movie_id: echoes_of_1928_pilot
+title: "Echoes of 1928 — Scene 1 Pilot Sequence"
+fps: 24
+studio_root: builds/echoes_of_1928
+
+render_profiles:
+  animatic:
+    width: 512
+    height: 288
+    samples: 8
+    fps: 8
+    file_format: PNG
+    use_denoising: false
+    single_layer_beauty: true
+  preview:
+    width: 768
+    height: 432
+    samples: 14
+    fps: 16
+    file_format: PNG
+    use_denoising: false
+    single_layer_beauty: true
+  production:
+    width: 1920
+    height: 1080
+    samples: 96
+    fps: 24
+    file_format: OPEN_EXR_MULTILAYER
+    use_denoising: true
+    single_layer_beauty: false
+
+shots:
+  - shot_id: m01_sh_010
+    scene_id: hypno_study_present
+    palette: hypno_study_present
+    description: "Dr. Arthur Crane opens the regression session behind his study desk."
+    duration_s: 2.5
+    dialogue_wav: audio/m01_sh_010_crane.wav
+    dialogue_text: "DR. CRANE: Close your eyes, Julian. Tell me what you hear in 1928."
+    characters:
+      - asset_id: dr_arthur_crane
+        location: [0.0, 0.0, 0.0]
+        rotation_z_deg: 0.0
+        pose_preset: analytical_turn
+        speaking: true
+        on_twos: true
+    camera:
+      lens_mm: 55.0
+      fstop: 3.2
+      start_loc: [-0.45, -1.95, 1.48]
+      end_loc: [0.18, -1.62, 1.52]
+      target_loc: [0.0, 0.0, 1.50]
+
+  - shot_id: m01_sh_020
+    scene_id: hypno_study_present
+    palette: hypno_study_present
+    description: "Julian Vance leans back in the armchair, slipping into memory."
+    duration_s: 2.5
+    dialogue_wav: audio/m01_sh_020_julian.wav
+    dialogue_text: "JULIAN: Rain on cobblestones... and a voice singing from the cabaret."
+    characters:
+      - asset_id: julian_vance
+        location: [0.0, 0.0, 0.0]
+        rotation_z_deg: 0.0
+        pose_preset: seated_armchair
+        speaking: true
+        on_twos: true
+    camera:
+      lens_mm: 58.0
+      fstop: 2.8
+      start_loc: [0.42, -1.90, 1.48]
+      end_loc: [-0.12, -1.58, 1.50]
+      target_loc: [0.0, 0.0, 1.49]
+
+  - shot_id: m01_sh_030
+    scene_id: noir_street_1928
+    palette: noir_1928
+    description: "Flashback cut — Clara Voss turns beneath the 1928 moonlight and amber streetlamp."
+    duration_s: 2.5
+    dialogue_wav: audio/m01_sh_030_clara.wav
+    dialogue_text: "CLARA (MEMORY): You promised you would never forget that night."
+    characters:
+      - asset_id: clara_voss
+        location: [0.0, 0.0, 0.0]
+        rotation_z_deg: 0.0
+        pose_preset: dramatic_reveal
+        speaking: true
+        on_twos: false
+    camera:
+      lens_mm: 52.0
+      fstop: 2.8
+      start_loc: [-0.50, -1.85, 1.38]
+      end_loc: [0.22, -1.48, 1.41]
+      target_loc: [0.0, 0.0, 1.38]
