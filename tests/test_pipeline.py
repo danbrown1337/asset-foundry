@@ -292,3 +292,16 @@ def test_film_lookdev_and_unreal_bridge() -> None:
     assert ue_ids == ["dr_arthur_crane", "julian_vance", "clara_voss", "thomas_hale", "victor_hale"]
 
 
+def test_wardrobe_and_head_swap_modules() -> None:
+    from packages.blender_workers import head_swap_and_props, wardrobe_transfer
+    from studio.assets import wardrobe
+
+    assert "ZONE_Torso" in wardrobe_transfer.BODY_ZONES
+    assert "torso_coat" in wardrobe_transfer.GARMENT_SLOTS
+    assert "wool" in wardrobe_transfer.CLOTH_MATERIAL_PRESETS
+    assert callable(head_swap_and_props.run_head_swap)
+    assert callable(head_swap_and_props.run_attach_prop)
+    assert callable(wardrobe.main)
+
+
+
