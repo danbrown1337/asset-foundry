@@ -1,0 +1,68 @@
+id: strays_callie
+name: Callie (Calico Wildcard)
+version: 0.1.0
+category: character
+style_bible: the_strays_25d
+description: >
+  THE STRAYS Ep 1 Lead (Age 27) — Calico wildcard & pickpocket. LOCKED SILHOUETTE: noticeably fuller,
+  larger-chested voluptuous hourglass build, very narrow waist, wide hips (never slender). Smooth human face/skin
+  with freckles and playful fang smirk, copper-red hair with cream and espresso streaks in a hairpin braid,
+  tri-color calico crown ears (zero human side-ears), one fluffy calico tail attached cleanly at base of spine,
+  vertical slit pupils. Separate wardrobe meshes: brown leather adventurer vest, removable borrowed waiter vest.
+  States: clean -> cream-splattered (SEG_09B+).
+tags:
+  - the-strays
+  - ep01-fair-warning
+  - lead-cast
+  - feline-slit-pupils
+  - fuller-hourglass-locked
+  - human-ears-false
+  - separate-wardrobe
+concept_2d:
+  provider: procedural_turnaround
+  prompt: >
+    2.5D graphic novel character turnaround sheet, Callie, adult woman age 27, noticeably fuller larger-chested
+    voluptuous hourglass build with very narrow waist and wide hips, smooth human skin with light freckles,
+    copper-red hair with cream and espresso streaks braided with a hairpin, tri-color calico ears on crown only
+    (zero human side ears), fluffy calico tail attached at base of spine, bright vertical slit pupils. Separate
+    brown leather adventurer vest under removable borrowed waiter vest. Neutral A-pose, crisp comic ink lines.
+  negative_prompt: "slender build, skinny, furry muzzle, fur-patched skin, human side ears, floating tail, child"
+  views: [front, three_quarter, side, back]
+  seed: 27003
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: tripo_api
+  procedural:
+    archetype: strays_25d_character
+    primary_color: "#6b3e26"
+    secondary_color: "#c95b2b"
+    emissive_color: "#f59e0b"
+    bulk: 1.08
+    armor_coverage: 0.45
+    horn_or_barrel_scale: 0.95
+    detail_density: 0.88
+    wear_amount: 0.25
+    metallic_level: 0.14
+    subdivision_level: 3
+    seed: 27003
+  target_height_m: 1.66
+  facing: "+Z"
+  pivot: bottom_center
+  lod_tris: [95000, 32000, 12000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 2048
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 1
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: strays_biped_tail
+  facial_blendshapes: true
+  animations: [Idle, DessertDuck, PocketLift, KitchenVault, DumbwaiterCram, CouchUpsideDown]
+export:
+  profiles: [cpp_oneshot, film_usd, game_godot]
+  film_asset_path: assets/cast/strays_callie/strays_callie_cpp_yup_posz.glb

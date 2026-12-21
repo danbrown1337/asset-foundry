@@ -1,0 +1,43 @@
+{
+  "project_name": "strays-oneshot-cpp",
+  "target_kind": "film",
+  "foundry_root": "../asset-foundry",
+  "assets": [
+    {
+      "asset_id": "strays_sable",
+      "version": "0.1.0",
+      "profile": "cpp_oneshot",
+      "dest_path": "assets/cast/strays_sable/strays_sable_cpp_yup_posz.glb"
+    },
+    {
+      "asset_id": "strays_ronan_cole",
+      "version": "0.1.0",
+      "profile": "cpp_oneshot",
+      "dest_path": "assets/cast/strays_ronan_cole/strays_ronan_cole_cpp_yup_posz.glb"
+    },
+    {
+      "asset_id": "strays_callie",
+      "version": "0.1.0",
+      "profile": "cpp_oneshot",
+      "dest_path": "assets/cast/strays_callie/strays_callie_cpp_yup_posz.glb"
+    },
+    {
+      "asset_id": "strays_fen_alder",
+      "version": "0.1.0",
+      "profile": "cpp_oneshot",
+      "dest_path": "assets/cast/strays_fen_alder/strays_fen_alder_cpp_yup_posz.glb"
+    },
+    {
+      "asset_id": "strays_nyx",
+      "version": "0.1.0",
+      "profile": "cpp_oneshot",
+      "dest_path": "assets/cast/strays_nyx/strays_nyx_cpp_yup_posz.glb"
+    },
+    {
+      "asset_id": "strays_vesper",
+      "version": "0.1.0",
+      "profile": "cpp_oneshot",
+      "dest_path": "assets/cast/strays_vesper/strays_vesper_cpp_yup_posz.glb"
+    }
+  ]
+}

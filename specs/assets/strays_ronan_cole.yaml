@@ -1,0 +1,67 @@
+id: strays_ronan_cole
+name: Ronan Cole (Charcoal Wolf Tracker)
+version: 0.1.0
+category: character
+style_bible: the_strays_25d
+description: >
+  THE STRAYS Ep 1 Lead (Age 34) — Charcoal Wolf recovery specialist. Broad adult male build, smooth human face/skin
+  (explicit warm fair-medium skin tone lock), jaw-to-shoulder shaggy charcoal hair, charcoal wolf crown ears
+  (snap-upright and rigid blendshapes, zero human side-ears), dark bushy sacrum-attached tail, golden-amber eyes.
+  Separate wardrobe meshes: worn black leather field jacket with functional inner pocket, dress shirt,
+  charcoal gloves (LOCKED for SH032 wrist grip per canon P46), scarred bare-hand variant (SH023/SH052).
+  States: dry -> soaked (SEG_06+) -> drying (SEG_14).
+tags:
+  - the-strays
+  - ep01-fair-warning
+  - lead-cast
+  - wolf-tracker
+  - human-ears-false
+  - separate-wardrobe
+  - sh032-charcoal-glove-locked
+concept_2d:
+  provider: procedural_turnaround
+  prompt: >
+    2.5D graphic novel character turnaround sheet, Ronan Cole, broad-shouldered adult man age 34, smooth human
+    face and warm fair-medium human skin, jaw-to-shoulder shaggy charcoal hair, charcoal wolf ears on crown only
+    (zero human side ears), dark bushy wolf tail attached at base of spine, golden-amber eyes. Wearing worn black
+    leather field jacket over open-collar dress shirt, charcoal leather gloves, dark trousers and boots. Neutral A-pose.
+  negative_prompt: "furry muzzle, fur-patched skin, human side ears, floating tail, dark skin drift, child, watermark"
+  views: [front, three_quarter, side, back]
+  seed: 34002
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: tripo_api
+  procedural:
+    archetype: strays_25d_character
+    primary_color: "#22252b"
+    secondary_color: "#d8d4cc"
+    emissive_color: "#f59e0b"
+    bulk: 1.18
+    armor_coverage: 0.65
+    horn_or_barrel_scale: 1.05
+    detail_density: 0.85
+    wear_amount: 0.35
+    metallic_level: 0.15
+    subdivision_level: 3
+    seed: 34002
+  target_height_m: 1.85
+  facing: "+Z"
+  pivot: bottom_center
+  lod_tris: [95000, 32000, 12000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 2048
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 1
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: strays_biped_tail
+  facial_blendshapes: true
+  animations: [Idle, RelentlessWalk, WristGrip, RooftopLeap, BridgeSprint, HalfKeyTurn]
+export:
+  profiles: [cpp_oneshot, film_usd, game_godot]
+  film_asset_path: assets/cast/strays_ronan_cole/strays_ronan_cole_cpp_yup_posz.glb

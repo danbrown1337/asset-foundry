@@ -66,6 +66,7 @@ class ExportProfile(str, Enum):
     GAME_GODOT = "game_godot"
     GAME_UNREAL = "game_unreal"
     SPRITE_2D = "sprite_2d"
+    CPP_ONESHOT = "cpp_oneshot"
 
 
 class Concept2DSpec(BaseModel):

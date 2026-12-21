@@ -339,5 +339,57 @@ def test_movie_assembly_engine_schema_and_lipsync(tmp_path: Path) -> None:
     assert "Blink_L" in curves["frames"]["12"]
 
 
+def test_the_strays_cast_and_cpp_oneshot_export(tmp_path: Path) -> None:
+    import json
+    from packages.exporters.cpp_oneshot import export_cpp_oneshot
+
+    expected_heights = {
+        "strays_sable": 1.72,
+        "strays_ronan_cole": 1.85,
+        "strays_callie": 1.66,
+        "strays_fen_alder": 1.88,
+        "strays_nyx": 1.78,
+        "strays_vesper": 1.74,
+    }
+    for asset_id, target_h in expected_heights.items():
+        manifest = load_manifest(asset_id)
+        assert manifest.style_bible == "the_strays_25d"
+        assert ExportProfile.CPP_ONESHOT in manifest.export.profiles
+        scene, stats = generate_procedural_scene(manifest)
+        assert stats["human_ears"] is False
+        assert stats["tail_attachment"] == "sacrum_pelvis"
+        assert len(stats["separate_wardrobe_meshes"]) >= 1
+        assert abs(stats["dimensions_m"][1] - target_h) < 0.02
+        assert abs(stats["bounds_min"][1]) < 0.005
+
+    # Full DAG run on Sable including CPP_ONESHOT export profile + lockfile publish/sync
+    runner = PipelineRunner(cache_dir=tmp_path / "cache", builds_dir=tmp_path / "builds")
+    sable = load_manifest("strays_sable")
+    sable.mesh_3d.ai_provider = "local_stub"
+    sable.textures.game_resolution = 256
+    sable.textures.film_resolution = 512
+    rec = runner.run(sable)
+    assert rec.status.value == "completed"
+    assert Path(rec.outputs["cpp_oneshot_glb"]).exists()
+    assert Path(rec.outputs["cpp_oneshot_manifest"]).exists()
+    cpp_meta = json.loads(Path(rec.outputs["cpp_oneshot_manifest"]).read_text(encoding="utf-8"))
+    assert cpp_meta["coordinate_system"]["up_axis"] == "+Y"
+    assert cpp_meta["coordinate_system"]["forward_axis"] == "+Z"
+    assert abs(cpp_meta["coordinate_system"]["ymin_m"]) < 0.002
+    assert cpp_meta["anatomy_locks"]["human_ears"] is False
+    assert cpp_meta["anatomy_locks"]["separate_wardrobe_meshes"] is True
+    assert cpp_meta["anatomy_locks"]["tail_bone_count"] == 10
+    assert cpp_meta["anatomy_locks"]["crown_ear_bone_count"] == 4
+
+    # Verify -Z -> +Z 180-degree Y-rotation bridge on a -Z-facing asset (shambler)
+    shambler = load_manifest("shambler")
+    sh_scene, _ = generate_procedural_scene(shambler)
+    out = export_cpp_oneshot(shambler, sh_scene, {}, {"template": "biped_heavy", "bones": []}, tmp_path / "cpp_flip")
+    sh_meta = json.loads(Path(out["cpp_oneshot_manifest"]).read_text(encoding="utf-8"))
+    assert sh_meta["coordinate_system"]["rotated_y180_on_export"] is True
+    assert sh_meta["coordinate_system"]["forward_axis"] == "+Z"
+    assert abs(sh_meta["coordinate_system"]["ymin_m"]) < 0.002
+
+
 
 

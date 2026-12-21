@@ -1,0 +1,64 @@
+id: strays_nyx
+name: Nyx (Black Panther Closer)
+version: 0.1.0
+category: character
+style_bible: the_strays_25d
+description: >
+  THE STRAYS Ep 1 Lead (Age 33) — Black Panther closer. Curvy natural hourglass build, warm deep-brown smooth
+  human skin, high jet-black ponytail (spring chain), sleek black panther crown ears (zero human side-ears),
+  long black sacrum-attached tail, golden-amber vertical slit pupils. Separate wardrobe meshes: waiter jacket
+  (SEG_01/04), burgundy coat (SEG_12/13), burgundy-and-black leather corset. Locked 3 canon spoken lines.
+tags:
+  - the-strays
+  - ep01-fair-warning
+  - lead-cast
+  - feline-slit-pupils
+  - human-ears-false
+  - separate-wardrobe
+concept_2d:
+  provider: procedural_turnaround
+  prompt: >
+    2.5D graphic novel character turnaround sheet, Nyx, tall curvy adult woman age 33, warm deep-brown smooth human
+    skin, high jet-black ponytail, sleek black panther ears on crown only (zero human side ears), long sleek black
+    panther tail attached at base of spine, golden-amber vertical slit pupils. Separate burgundy coat over
+    burgundy-and-black leather corset, plus removable gala waiter jacket variant. Neutral A-pose, comic ink lines.
+  negative_prompt: "furry muzzle, fur-patched skin, human side ears, floating tail, child, watermark"
+  views: [front, three_quarter, side, back]
+  seed: 33005
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: tripo_api
+  procedural:
+    archetype: strays_25d_character
+    primary_color: "#5b1a2a"
+    secondary_color: "#15161b"
+    emissive_color: "#f59e0b"
+    bulk: 0.96
+    armor_coverage: 0.55
+    horn_or_barrel_scale: 1.0
+    detail_density: 0.86
+    wear_amount: 0.16
+    metallic_level: 0.20
+    subdivision_level: 3
+    seed: 33005
+  target_height_m: 1.78
+  facing: "+Z"
+  pivot: bottom_center
+  lod_tris: [95000, 32000, 12000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 2048
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 1
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: strays_biped_tail
+  facial_blendshapes: true
+  animations: [Idle, ColumnLeanTap, ClocheCarry, OverwatchScope, TaxiTiller, ClocheLift]
+export:
+  profiles: [cpp_oneshot, film_usd, game_godot]
+  film_asset_path: assets/cast/strays_nyx/strays_nyx_cpp_yup_posz.glb

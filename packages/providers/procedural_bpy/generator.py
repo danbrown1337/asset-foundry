@@ -470,6 +470,10 @@ def generate_procedural_scene(
         from packages.providers.procedural_bpy.cinematic_humanoid import generate_cinematic_1928_scene
 
         return generate_cinematic_1928_scene(manifest, pbr_maps=pbr_maps)
+    if p.archetype == "strays_25d_character":
+        from packages.providers.procedural_bpy.strays_character import generate_strays_character_scene
+
+        return generate_strays_character_scene(manifest, pbr_maps=pbr_maps)
 
     builder = ARCHETYPE_BUILDERS.get(p.archetype, _build_gothic_creature)
     groups = builder(p)

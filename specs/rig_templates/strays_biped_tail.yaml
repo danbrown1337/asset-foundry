@@ -1,0 +1,65 @@
+id: strays_biped_tail
+name: THE STRAYS Biped Skeleton (Crown Ears + 10-Bone Sacrum Tail + Separate Wardrobe)
+root_bone: root
+anatomy_locks:
+  human_ears: false
+  tail_root_parent: pelvis
+  tail_chain_length: 10
+blendshapes:
+  - Viseme_A
+  - Viseme_B
+  - Viseme_C
+  - Viseme_D
+  - Viseme_E
+  - Viseme_F
+  - Viseme_G
+  - Viseme_H
+  - Viseme_X
+  - MBP_Closed
+  - FV_Contact
+  - Ear_Tuft_Flare
+  - Ear_Flatten
+  - Ear_Swivel_Back
+  - Ear_Snap_Upright
+  - Tail_Coil_Grip
+  - Pupil_Slit_Needle
+  - Fang_Smirk
+bones:
+  - { name: root, parent: null, head: [0.0, 0.0, 0.0], tail: [0.0, 0.10, 0.0] }
+  - { name: pelvis, parent: root, head: [0.0, 0.52, 0.0], tail: [0.0, 0.58, 0.0] }
+  - { name: spine_01, parent: pelvis, head: [0.0, 0.58, 0.0], tail: [0.0, 0.69, 0.0] }
+  - { name: chest, parent: spine_01, head: [0.0, 0.69, 0.0], tail: [0.0, 0.82, 0.0] }
+  - { name: neck, parent: chest, head: [0.0, 0.82, 0.0], tail: [0.0, 0.88, 0.0] }
+  - { name: head, parent: neck, head: [0.0, 0.88, 0.0], tail: [0.0, 1.00, 0.0] }
+  # Crown animal ears (zero human side-ears)
+  - { name: ear_crown_L_01, parent: head, head: [0.045, 0.96, 0.0], tail: [0.065, 1.03, 0.005] }
+  - { name: ear_crown_L_02, parent: ear_crown_L_01, head: [0.065, 1.03, 0.005], tail: [0.075, 1.07, 0.008] }
+  - { name: ear_crown_R_01, parent: head, head: [-0.045, 0.96, 0.0], tail: [-0.065, 1.03, 0.005] }
+  - { name: ear_crown_R_02, parent: ear_crown_R_01, head: [-0.065, 1.03, 0.005], tail: [-0.075, 1.07, 0.008] }
+  # Arms
+  - { name: clavicle_L, parent: chest, head: [0.04, 0.80, 0.0], tail: [0.11, 0.80, 0.0] }
+  - { name: upper_arm_L, parent: clavicle_L, head: [0.11, 0.80, 0.0], tail: [0.20, 0.67, 0.0] }
+  - { name: forearm_L, parent: upper_arm_L, head: [0.20, 0.67, 0.0], tail: [0.28, 0.55, 0.01] }
+  - { name: hand_L, parent: forearm_L, head: [0.28, 0.55, 0.01], tail: [0.31, 0.49, 0.01] }
+  - { name: clavicle_R, parent: chest, head: [-0.04, 0.80, 0.0], tail: [-0.11, 0.80, 0.0] }
+  - { name: upper_arm_R, parent: clavicle_R, head: [-0.11, 0.80, 0.0], tail: [-0.20, 0.67, 0.0] }
+  - { name: forearm_R, parent: upper_arm_R, head: [-0.20, 0.67, 0.0], tail: [-0.28, 0.55, 0.01] }
+  - { name: hand_R, parent: forearm_R, head: [-0.28, 0.55, 0.01], tail: [-0.31, 0.49, 0.01] }
+  # Legs
+  - { name: thigh_L, parent: pelvis, head: [0.06, 0.52, 0.0], tail: [0.06, 0.28, 0.0] }
+  - { name: shin_L, parent: thigh_L, head: [0.06, 0.28, 0.0], tail: [0.06, 0.04, 0.0] }
+  - { name: foot_L, parent: shin_L, head: [0.06, 0.04, 0.0], tail: [0.06, 0.0, 0.09] }
+  - { name: thigh_R, parent: pelvis, head: [-0.06, 0.52, 0.0], tail: [-0.06, 0.28, 0.0] }
+  - { name: shin_R, parent: thigh_R, head: [-0.06, 0.28, 0.0], tail: [-0.06, 0.04, 0.0] }
+  - { name: foot_R, parent: shin_R, head: [-0.06, 0.04, 0.0], tail: [-0.06, 0.0, 0.09] }
+  # 10-bone sacrum-attached tail chain (strictly base-of-spine, never floating)
+  - { name: tail_01, parent: pelvis, head: [0.0, 0.51, -0.07], tail: [0.0, 0.49, -0.13] }
+  - { name: tail_02, parent: tail_01, head: [0.0, 0.49, -0.13], tail: [0.0, 0.46, -0.19] }
+  - { name: tail_03, parent: tail_02, head: [0.0, 0.46, -0.19], tail: [0.0, 0.42, -0.25] }
+  - { name: tail_04, parent: tail_03, head: [0.0, 0.42, -0.25], tail: [0.0, 0.39, -0.31] }
+  - { name: tail_05, parent: tail_04, head: [0.0, 0.39, -0.31], tail: [0.0, 0.37, -0.37] }
+  - { name: tail_06, parent: tail_05, head: [0.0, 0.37, -0.37], tail: [0.0, 0.36, -0.43] }
+  - { name: tail_07, parent: tail_06, head: [0.0, 0.36, -0.43], tail: [0.0, 0.37, -0.49] }
+  - { name: tail_08, parent: tail_07, head: [0.0, 0.37, -0.49], tail: [0.0, 0.39, -0.54] }
+  - { name: tail_09, parent: tail_08, head: [0.0, 0.39, -0.54], tail: [0.0, 0.42, -0.59] }
+  - { name: tail_10, parent: tail_09, head: [0.0, 0.42, -0.59], tail: [0.0, 0.46, -0.63] }

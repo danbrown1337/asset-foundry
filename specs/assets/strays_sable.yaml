@@ -1,0 +1,66 @@
+id: strays_sable
+name: Sable (Silver Lynx Lead)
+version: 0.1.0
+category: character
+style_bible: the_strays_25d
+description: >
+  THE STRAYS Ep 1 Lead (Age 31) — Silver Lynx master thief. Curvy natural hourglass build, smooth human face/skin,
+  emerald vertical slit pupils, silver-ash hair, dark-tipped tufted silver lynx crown ears (zero human side-ears),
+  sacrum-attached silver tail with wire coil-grip pose. Separate wardrobe meshes: W1 sheer black gala overlay,
+  W2 teal-and-black leather rogue bodice, black leather gloves with teal cuff stitching (suction disc attach point),
+  casual black leather jacket (SEG_13 prop state). States: dry -> soaked (SEG_06+).
+tags:
+  - the-strays
+  - ep01-fair-warning
+  - lead-cast
+  - feline-slit-pupils
+  - human-ears-false
+  - separate-wardrobe
+concept_2d:
+  provider: procedural_turnaround
+  prompt: >
+    2.5D graphic novel character turnaround sheet, Sable, adult woman age 31, curvy natural hourglass build,
+    smooth human face and skin, sharp emerald green eyes with vertical slit pupils, loose silver-ash hair,
+    dark-tipped tufted silver lynx ears on crown only (zero human side ears), long silver tail attached cleanly
+    at base of spine. Separate teal-and-black leather rogue bodice under removable sheer black gala overlay,
+    black leather gloves with teal cuff stitching. Neutral A-pose, crisp comic ink lines, 3-band cel shading.
+  negative_prompt: "furry muzzle, fur-patched skin, human side ears, floating tail, child, watermark, blurry"
+  views: [front, three_quarter, side, back]
+  seed: 31001
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: tripo_api
+  procedural:
+    archetype: strays_25d_character
+    primary_color: "#1b5e63"
+    secondary_color: "#1a1d24"
+    emissive_color: "#22c55e"
+    bulk: 0.94
+    armor_coverage: 0.50
+    horn_or_barrel_scale: 1.15
+    detail_density: 0.90
+    wear_amount: 0.20
+    metallic_level: 0.18
+    subdivision_level: 3
+    seed: 31001
+  target_height_m: 1.72
+  facing: "+Z"
+  pivot: bottom_center
+  lod_tris: [95000, 32000, 12000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 2048
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 1
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: strays_biped_tail
+  facial_blendshapes: true
+  animations: [Idle, WireDropInverted, Swap24s, CorridorSprint, ParapetBalance, CableRide, DrawbridgeSlide]
+export:
+  profiles: [cpp_oneshot, film_usd, game_godot]
+  film_asset_path: assets/cast/strays_sable/strays_sable_cpp_yup_posz.glb

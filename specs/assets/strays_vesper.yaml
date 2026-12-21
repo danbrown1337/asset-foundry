@@ -1,0 +1,65 @@
+id: strays_vesper
+name: Vesper (Snow Leopard Strategist)
+version: 0.1.0
+category: character
+style_bible: the_strays_25d
+description: >
+  THE STRAYS Ep 1 Lead (Age 30) — Snow Leopard strategist. Curvy natural hourglass build, smooth human face/skin,
+  platinum-ivory waves, rounded spotted snow-leopard crown ears (zero human side-ears), medium spotted silver-white
+  sacrum-attached tail, icy-blue vertical slit pupils. Separate wardrobe mesh: navy-and-silver leather bodice.
+  Shader state: silhouette-only until SEG_13 (fully lit Glassworks reveal). Locked 3 canon spoken lines.
+tags:
+  - the-strays
+  - ep01-fair-warning
+  - lead-cast
+  - feline-slit-pupils
+  - human-ears-false
+  - separate-wardrobe
+  - silhouette-until-seg13
+concept_2d:
+  provider: procedural_turnaround
+  prompt: >
+    2.5D graphic novel character turnaround sheet, Vesper, adult woman age 30, curvy natural hourglass build,
+    smooth human face and skin, platinum-ivory wavy hair, rounded spotted snow-leopard ears on crown only (zero
+    human side ears), medium plush spotted silver-white snow-leopard tail attached at base of spine, icy-blue
+    vertical slit pupils. Wearing structured navy-and-silver leather bodice. Neutral A-pose, crisp comic ink lines.
+  negative_prompt: "furry muzzle, fur-patched skin, human side ears, floating tail, child, watermark"
+  views: [front, three_quarter, side, back]
+  seed: 30006
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: tripo_api
+  procedural:
+    archetype: strays_25d_character
+    primary_color: "#1e2e4f"
+    secondary_color: "#cfd8e3"
+    emissive_color: "#38bdf8"
+    bulk: 0.94
+    armor_coverage: 0.50
+    horn_or_barrel_scale: 0.85
+    detail_density: 0.88
+    wear_amount: 0.14
+    metallic_level: 0.25
+    subdivision_level: 3
+    seed: 30006
+  target_height_m: 1.74
+  facing: "+Z"
+  pivot: bottom_center
+  lod_tris: [95000, 32000, 12000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 2048
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 1
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: strays_biped_tail
+  facial_blendshapes: true
+  animations: [Idle, VentTabletTap, LoupeInspect, LanternSplit]
+export:
+  profiles: [cpp_oneshot, film_usd, game_godot]
+  film_asset_path: assets/cast/strays_vesper/strays_vesper_cpp_yup_posz.glb

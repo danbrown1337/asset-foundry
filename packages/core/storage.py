@@ -111,6 +111,7 @@ def sync_lockfile(lockfile_path: Path, registry_dir: Path = REGISTRY_DIR) -> lis
         ExportProfile.GAME_UNREAL: "game_glb",
         ExportProfile.FILM_USD: "film_usd",
         ExportProfile.SPRITE_2D: "sprite_sheet",
+        ExportProfile.CPP_ONESHOT: "cpp_oneshot_glb",
     }
 
     for entry in lock.assets:

@@ -24,6 +24,7 @@ from packages.core.schema import (
     StageStatus,
 )
 from packages.core.storage import BUILDS_DIR, CACHE_DIR, FOUNDRY_ROOT
+from packages.exporters.cpp_oneshot import export_cpp_oneshot
 from packages.exporters.film_usd import export_film_usd
 from packages.exporters.game_godot import export_game_glb
 from packages.exporters.sprite_2d import export_sprite_2d
@@ -294,6 +295,9 @@ class PipelineRunner:
                     if ExportProfile.FILM_USD in manifest.export.profiles:
                         film_out = export_film_usd(manifest, scene, pbr_maps, rig_data, out_dir / "film")
                         artifacts.update(film_out)
+                    if ExportProfile.CPP_ONESHOT in manifest.export.profiles:
+                        cpp_out = export_cpp_oneshot(manifest, scene, pbr_maps, rig_data, out_dir / "cpp_oneshot")
+                        artifacts.update(cpp_out)
                     metrics = {"profiles": [p.value for p in manifest.export.profiles], "files": len(artifacts)}
                     msg = f"Exported {len(artifacts)} files across {[p.value for p in manifest.export.profiles]}"
 

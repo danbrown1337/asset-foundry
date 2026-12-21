@@ -1,0 +1,65 @@
+id: strays_fen_alder
+name: Fen Alder (Timber Wolf Wingman)
+version: 0.1.0
+category: character
+style_bible: the_strays_25d
+description: >
+  THE STRAYS Ep 1 Lead (Age 32) — Timber Wolf partner/wingman. Broad adult male build, smooth human face/skin,
+  russet-brown hair, tawny timber-wolf crown ears (zero human side-ears), bushy two-tone tail attached at base of
+  spine (with smoke-tip FX socket for SEG_05), hazel-blue eyes. Separate wardrobe meshes: olive leather vest and
+  bracers under a too-tight rented tuxedo jacket, intact/ruined bow tie prop state.
+  States: clean -> tail-smoke (SEG_05) -> cream-blotched (SEG_09B+).
+tags:
+  - the-strays
+  - ep01-fair-warning
+  - lead-cast
+  - wolf-wingman
+  - human-ears-false
+  - separate-wardrobe
+concept_2d:
+  provider: procedural_turnaround
+  prompt: >
+    2.5D graphic novel character turnaround sheet, Fen Alder, broad-shouldered adult man age 32, smooth human face
+    and skin, russet-brown hair, tawny timber-wolf ears on crown only (zero human side ears), bushy two-tone wolf
+    tail attached at base of spine, warm hazel-blue eyes. Wearing olive leather vest and bracers under a slightly
+    too-tight rented black tuxedo jacket and bow tie. Neutral A-pose, crisp comic ink lines.
+  negative_prompt: "furry muzzle, fur-patched skin, human side ears, floating tail, child, watermark"
+  views: [front, three_quarter, side, back]
+  seed: 32004
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: tripo_api
+  procedural:
+    archetype: strays_25d_character
+    primary_color: "#4a5d3b"
+    secondary_color: "#1e2026"
+    emissive_color: "#60a5fa"
+    bulk: 1.24
+    armor_coverage: 0.60
+    horn_or_barrel_scale: 1.05
+    detail_density: 0.84
+    wear_amount: 0.28
+    metallic_level: 0.14
+    subdivision_level: 3
+    seed: 32004
+  target_height_m: 1.88
+  facing: "+Z"
+  pivot: bottom_center
+  lod_tris: [95000, 32000, 12000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 1024
+  film_resolution: 2048
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 1
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: strays_biped_tail
+  facial_blendshapes: true
+  animations: [Idle, ApologeticJog, CounterVault, DumbwaiterCram, CreamTumble]
+export:
+  profiles: [cpp_oneshot, film_usd, game_godot]
+  film_asset_path: assets/cast/strays_fen_alder/strays_fen_alder_cpp_yup_posz.glb

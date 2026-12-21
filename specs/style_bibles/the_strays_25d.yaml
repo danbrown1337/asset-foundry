@@ -1,0 +1,53 @@
+id: the_strays_25d
+name: THE STRAYS — OG 2.5D Graphic Novel / Comic C++ Pipeline
+description: >
+  Pure C++ 2.5D graphic-novel shading contract for Switchback Comics' THE STRAYS Episode 1 ("Fair Warning").
+  3-band cel ramp, world/object-space triplanar 45/135-deg comic crosshatching, temporally stable depth+normal+material-ID
+  ink outlines, Fresnel-3 warm rim kickers, separate-mesh wardrobe states, smooth human skin with crown animal ears only
+  (human_ears: false), and sacrum-attached spring tails.
+units: meters
+up_axis: "+Y"
+forward_axis: "+Z"
+ground_ymin: 0.0
+fps: 24
+distribution_cut: youtube_sfw_safe_cut
+anatomy_rules:
+  human_ears: false
+  smooth_human_skin: true
+  furry_muzzles: false
+  tail_attachment: sacrum_base_of_spine
+  tail_chain_bones: 10
+  separate_wardrobe_meshes: true
+  visibly_adult_only: true
+  min_gaze_off_lens_deg: 45
+shader_contract:
+  cel_thresholds: [0.18, 0.62]
+  cel_aa_px: 1.5
+  hatch_angles_deg: [45, 135]
+  hatch_pitch_mm_character: 6.0
+  hatch_pitch_mm_set: 25.0
+  normal_crease_deg: 35.0
+  ink_width_1080p_hero_px: 2.5
+  ink_width_1080p_interior_px: 1.5
+  ink_width_4k_multiplier: 2.0
+  rim_fresnel_power: 3.0
+act_palettes:
+  act_1_gala:
+    warm_key: "#F2B45A"
+    cool_shadow: "#2A2F5C"
+    rim_kicker: "#CFE8FF"
+    corridor_emergency: "#C2342B"
+    hatch_density: 0.35
+  act_2_storm:
+    warm_key: "#E89A3C"
+    cool_shadow: "#1E2448"
+    rim_kicker: "#E6F0FF"
+    hatch_density: 0.70
+  act_3_bridges_and_key:
+    warm_key: "#F4C46A"
+    cool_shadow_start: "#1F4A55"
+    cool_shadow_end: "#18233F"
+    rim_kicker: "#FFF1D6"
+    kiln_amber: "#E8873A"
+    hatch_density_start: 0.60
+    hatch_density_end: 0.30
