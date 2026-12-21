@@ -195,6 +195,24 @@ CAST_PROFILES: dict[str, dict[str, Any]] = {
 }
 
 
+def _y_cylinder(radius: float, height: float, sections: int = 18) -> trimesh.Trimesh:
+    m = trimesh.creation.cylinder(radius=radius, height=height, sections=sections)
+    m.apply_transform(trimesh.transformations.rotation_matrix(-math.pi * 0.5, [1, 0, 0]))
+    return m
+
+
+def _y_capsule(height: float, radius: float, count: list[int] | None = None) -> trimesh.Trimesh:
+    m = trimesh.creation.capsule(height=height, radius=radius, count=count or [12, 12])
+    m.apply_transform(trimesh.transformations.rotation_matrix(-math.pi * 0.5, [1, 0, 0]))
+    return m
+
+
+def _y_cone(radius: float, height: float, sections: int = 14) -> trimesh.Trimesh:
+    m = trimesh.creation.cone(radius=radius, height=height, sections=sections)
+    m.apply_transform(trimesh.transformations.rotation_matrix(-math.pi * 0.5, [1, 0, 0]))
+    return m
+
+
 def _build_body_skin(prof: dict[str, Any]) -> trimesh.Trimesh:
     """Human head/neck/torso/limbs facing +Z with ZERO human side-ears."""
     sh_s = prof["shoulder_scale"]
@@ -206,17 +224,16 @@ def _build_body_skin(prof: dict[str, Any]) -> trimesh.Trimesh:
         # Smooth human head (no human side-ears)
         _xform(trimesh.creation.icosphere(subdivisions=3, radius=0.105), t=(0.0, 1.62, 0.01), s=(0.90, 1.12, 0.98)),
         # Neck
-        _xform(trimesh.creation.cylinder(radius=0.045, height=0.11, sections=16), t=(0.0, 1.48, 0.0)),
+        _xform(_y_cylinder(radius=0.045, height=0.12, sections=16), t=(0.0, 1.48, 0.0)),
         # Upper chest / shoulders
         _xform(trimesh.creation.icosphere(subdivisions=3, radius=0.145), t=(0.0, 1.32, 0.01), s=(1.15 * sh_s, 0.95, 0.78 * bu_s)),
         # Narrow waist
-        _xform(trimesh.creation.cylinder(radius=0.105 * wa_s, height=0.22, sections=18), t=(0.0, 1.10, 0.0), s=(1.05, 1.0, 0.78)),
+        _xform(_y_cylinder(radius=0.102 * wa_s, height=0.26, sections=18), t=(0.0, 1.11, 0.0), s=(1.05, 1.0, 0.76)),
         # Pelvis / hips
         _xform(trimesh.creation.icosphere(subdivisions=3, radius=0.145), t=(0.0, 0.93, 0.0), s=(1.12 * hi_s, 0.85, 0.88 * hi_s)),
     ]
 
     if prof["gender"] == "female":
-        # Sculpted bust silhouette (especially fuller for Callie)
         for sign in (-1.0, 1.0):
             parts.append(
                 _xform(
@@ -226,16 +243,15 @@ def _build_body_skin(prof: dict[str, Any]) -> trimesh.Trimesh:
                 )
             )
 
-    # Arms (A-pose, facing +Z) and legs grounded at y = 0
+    # Arms (A-pose, facing +Z) and upright legs grounded at y = 0
     for sign in (-1.0, 1.0):
         sx = sign * (0.175 * sh_s)
-        parts.append(_xform(trimesh.creation.capsule(height=0.26, radius=0.042 * sh_s, count=[12, 12]), t=(sx + sign * 0.06, 1.25, 0.0), r_deg=(0.0, 0.0, sign * 28.0)))
-        parts.append(_xform(trimesh.creation.capsule(height=0.24, radius=0.036 * sh_s, count=[12, 12]), t=(sx + sign * 0.16, 1.04, 0.02), r_deg=(6.0, 0.0, sign * 22.0)))
-        parts.append(_xform(trimesh.creation.icosphere(subdivisions=2, radius=0.038), t=(sx + sign * 0.23, 0.89, 0.035)))
-        # Thigh, shin, boot/foot pointing +Z
-        lx = sign * (0.092 * hi_s)
-        parts.append(_xform(trimesh.creation.capsule(height=0.38, radius=0.062 * hi_s, count=[14, 14]), t=(lx, 0.68, 0.0)))
-        parts.append(_xform(trimesh.creation.capsule(height=0.38, radius=0.046, count=[14, 14]), t=(lx, 0.26, 0.0)))
+        parts.append(_xform(_y_capsule(height=0.25, radius=0.040 * sh_s), t=(sx + sign * 0.055, 1.24, 0.0), r_deg=(0.0, 0.0, sign * 24.0)))
+        parts.append(_xform(_y_capsule(height=0.24, radius=0.034 * sh_s), t=(sx + sign * 0.145, 1.02, 0.02), r_deg=(5.0, 0.0, sign * 18.0)))
+        parts.append(_xform(trimesh.creation.icosphere(subdivisions=2, radius=0.036), t=(sx + sign * 0.195, 0.86, 0.035)))
+        lx = sign * (0.090 * hi_s)
+        parts.append(_xform(_y_capsule(height=0.38, radius=0.058 * hi_s), t=(lx, 0.68, 0.0)))
+        parts.append(_xform(_y_capsule(height=0.38, radius=0.044), t=(lx, 0.27, 0.0)))
         parts.append(_xform(trimesh.creation.box(extents=(0.085, 0.065, 0.21)), t=(lx, 0.0325, 0.045)))
 
     merged = trimesh.util.concatenate(parts)
@@ -249,15 +265,15 @@ def _build_crown_ears(prof: dict[str, Any]) -> trimesh.Trimesh:
     ears: list[trimesh.Trimesh] = []
     for sign in (-1.0, 1.0):
         if style == "snow_leopard":
-            ear = _xform(trimesh.creation.icosphere(subdivisions=2, radius=0.042), t=(sign * 0.072, 1.745, 0.005), r_deg=(6.0, 0.0, sign * -22.0), s=(0.82, 1.15, 0.45))
+            ear = _xform(trimesh.creation.icosphere(subdivisions=2, radius=0.042), t=(sign * 0.068, 1.745, 0.005), r_deg=(6.0, 0.0, sign * -22.0), s=(0.82, 1.15, 0.45))
         elif style == "tufted_lynx":
-            base = _xform(trimesh.creation.cone(radius=0.038, height=0.11, sections=14), t=(sign * 0.068, 1.72, 0.005), r_deg=(8.0, 0.0, sign * -18.0), s=(0.85, 1.0, 0.55))
-            tuft = _xform(trimesh.creation.cone(radius=0.010, height=0.045, sections=8), t=(sign * 0.088, 1.825, 0.015), r_deg=(8.0, 0.0, sign * -18.0))
+            base = _xform(_y_cone(radius=0.036, height=0.11, sections=14), t=(sign * 0.064, 1.72, 0.005), r_deg=(6.0, 0.0, sign * -18.0), s=(0.85, 1.0, 0.55))
+            tuft = _xform(_y_cone(radius=0.010, height=0.045, sections=8), t=(sign * 0.086, 1.825, 0.012), r_deg=(6.0, 0.0, sign * -18.0))
             ear = trimesh.util.concatenate([base, tuft])
         elif style == "wolf":
-            ear = _xform(trimesh.creation.cone(radius=0.040, height=0.115, sections=14), t=(sign * 0.068, 1.72, 0.002), r_deg=(5.0, 0.0, sign * -16.0), s=(0.90, 1.0, 0.60))
+            ear = _xform(_y_cone(radius=0.038, height=0.115, sections=14), t=(sign * 0.064, 1.72, 0.002), r_deg=(5.0, 0.0, sign * -16.0), s=(0.90, 1.0, 0.60))
         else:  # calico / panther
-            ear = _xform(trimesh.creation.cone(radius=0.036, height=0.095, sections=14), t=(sign * 0.068, 1.72, 0.006), r_deg=(7.0, 0.0, sign * -20.0), s=(0.88, 1.0, 0.52))
+            ear = _xform(_y_cone(radius=0.035, height=0.095, sections=14), t=(sign * 0.064, 1.72, 0.006), r_deg=(6.0, 0.0, sign * -20.0), s=(0.88, 1.0, 0.52))
         ears.append(ear)
     merged = trimesh.util.concatenate(ears)
     merged.process(validate=True)
@@ -268,7 +284,6 @@ def _build_sacrum_tail(prof: dict[str, Any]) -> trimesh.Trimesh:
     """10-segment sacrum-attached tail exiting cleanly at base of spine (pelvis back -Z)."""
     r0 = prof["tail_radius"]
     segs: list[trimesh.Trimesh] = []
-    # Smooth S-curve starting directly embedded in sacrum (y=0.91, z=-0.085)
     for i in range(10):
         t = i / 9.0
         z = -0.085 - t * 0.56
@@ -286,14 +301,11 @@ def _build_hair(prof: dict[str, Any], asset_id: str) -> trimesh.Trimesh:
         _xform(trimesh.creation.icosphere(subdivisions=3, radius=0.112), t=(0.0, 1.645, -0.015), s=(0.95, 1.08, 1.05)),
     ]
     if asset_id == "strays_nyx":
-        # High jet-black ponytail
-        parts.append(_xform(trimesh.creation.capsule(height=0.34, radius=0.042, count=[12, 12]), t=(0.0, 1.54, -0.15), r_deg=(28.0, 0.0, 0.0)))
+        parts.append(_xform(_y_capsule(height=0.34, radius=0.040), t=(0.0, 1.54, -0.15), r_deg=(-28.0, 0.0, 0.0)))
     elif prof["gender"] == "female":
-        # Flowing back hair / braid
-        parts.append(_xform(trimesh.creation.capsule(height=0.30, radius=0.075, count=[12, 12]), t=(0.0, 1.44, -0.095), r_deg=(12.0, 0.0, 0.0), s=(1.25, 1.0, 0.65)))
+        parts.append(_xform(_y_capsule(height=0.28, radius=0.072), t=(0.0, 1.45, -0.095), r_deg=(-10.0, 0.0, 0.0), s=(1.22, 1.0, 0.65)))
     else:
-        # Jaw-to-shoulder shaggy wolf hair (Ronan / Fen)
-        parts.append(_xform(trimesh.creation.capsule(height=0.16, radius=0.085, count=[12, 12]), t=(0.0, 1.54, -0.075), s=(1.15, 1.0, 0.72)))
+        parts.append(_xform(_y_capsule(height=0.16, radius=0.082), t=(0.0, 1.54, -0.075), s=(1.12, 1.0, 0.72)))
     merged = trimesh.util.concatenate(parts)
     merged.process(validate=True)
     return merged
@@ -309,8 +321,8 @@ def _build_eyes(prof: dict[str, Any]) -> trimesh.Trimesh:
 
 
 def _build_wardrobe_mesh(mesh_name: str, prof: dict[str, Any], layer_idx: int) -> trimesh.Trimesh:
-    """Generates a distinct separate garment shell offset cleanly outside body_skin."""
-    pad = 0.012 + layer_idx * 0.009
+    """Generates a distinct separate upright garment shell offset cleanly outside body_skin."""
+    pad = 0.012 + layer_idx * 0.008
     sh_s = prof["shoulder_scale"]
     bu_s = prof["bust_scale"]
     wa_s = prof["waist_scale"]
@@ -320,17 +332,16 @@ def _build_wardrobe_mesh(mesh_name: str, prof: dict[str, Any], layer_idx: int) -
     if "glove" in mesh_name:
         for sign in (-1.0, 1.0):
             sx = sign * (0.175 * sh_s)
-            parts.append(_xform(trimesh.creation.capsule(height=0.12, radius=0.044, count=[12, 12]), t=(sx + sign * 0.21, 0.93, 0.032), r_deg=(6.0, 0.0, sign * 22.0)))
+            parts.append(_xform(_y_capsule(height=0.13, radius=0.042), t=(sx + sign * 0.175, 0.91, 0.030), r_deg=(5.0, 0.0, sign * 18.0)))
     elif "coat" in mesh_name or "jacket" in mesh_name or "overlay" in mesh_name:
-        parts.append(_xform(trimesh.creation.cylinder(radius=0.148 * sh_s + pad, height=0.44, sections=20), t=(0.0, 1.21, 0.0), s=(1.05, 1.0, 0.80 * bu_s)))
-        parts.append(_xform(trimesh.creation.cylinder(radius=0.165 * hi_s + pad, height=0.38, sections=20), t=(0.0, 0.82, -0.005), s=(1.08, 1.0, 0.86)))
+        parts.append(_xform(_y_cylinder(radius=0.145 * sh_s + pad, height=0.42, sections=20), t=(0.0, 1.22, 0.0), s=(1.05, 1.0, 0.80 * bu_s)))
+        parts.append(_xform(_y_cylinder(radius=0.160 * hi_s + pad, height=0.38, sections=20), t=(0.0, 0.84, -0.005), s=(1.08, 1.0, 0.85)))
         for sign in (-1.0, 1.0):
             sx = sign * (0.175 * sh_s)
-            parts.append(_xform(trimesh.creation.capsule(height=0.42, radius=0.048 * sh_s + pad * 0.5, count=[12, 12]), t=(sx + sign * 0.10, 1.16, 0.008), r_deg=(3.0, 0.0, sign * 25.0)))
+            parts.append(_xform(_y_capsule(height=0.38, radius=0.046 * sh_s + pad * 0.5), t=(sx + sign * 0.09, 1.15, 0.008), r_deg=(3.0, 0.0, sign * 22.0)))
     else:
-        # Bodice / vest / corset / shirt torso shell
-        parts.append(_xform(trimesh.creation.cylinder(radius=0.138 * sh_s + pad, height=0.36, sections=20), t=(0.0, 1.24, 0.004), s=(1.04, 1.0, 0.82 * bu_s)))
-        parts.append(_xform(trimesh.creation.cylinder(radius=0.118 * wa_s + pad, height=0.22, sections=20), t=(0.0, 1.02, 0.0), s=(1.06, 1.0, 0.82)))
+        parts.append(_xform(_y_cylinder(radius=0.134 * sh_s + pad, height=0.34, sections=20), t=(0.0, 1.25, 0.004), s=(1.04, 1.0, 0.82 * bu_s)))
+        parts.append(_xform(_y_cylinder(radius=0.114 * wa_s + pad, height=0.22, sections=20), t=(0.0, 1.02, 0.0), s=(1.06, 1.0, 0.80)))
     merged = trimesh.util.concatenate(parts)
     merged.process(validate=True)
     return merged
