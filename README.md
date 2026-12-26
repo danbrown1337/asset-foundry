@@ -44,3 +44,7 @@ Set any of the following environment variables to enable live external backends 
 ```bash
 pytest -v
 ```
+
+## Redwood Cinema pipeline
+
+The procedural 100-acre redwood forest Cycles pipeline lives in `pipelines/redwood-cinema`. Run its render scripts from that folder.

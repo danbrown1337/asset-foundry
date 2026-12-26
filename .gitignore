@@ -20,3 +20,5 @@ builds/
 .DS_Store
 .vscode/
 .env
+# Redwood Cinema render outputs
+pipelines/redwood-cinema/output/
