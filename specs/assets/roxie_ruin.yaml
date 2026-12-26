@@ -1,0 +1,74 @@
+id: roxie_ruin
+name: Roxie Ruin (House Ruin Lead)
+version: 1.0.0
+category: character
+style_bible: house_ruin_25d
+description: >
+  Original adult Scandinavian-inspired elven woman (early-to-mid 30s), lead of House Ruin.
+  Warm rosy-tan freckled skin, soft jade-green eyes, restrained soft-rose lip makeup, quiet
+  asymmetric closed-mouth smirk, pointed lateral elf ears with small 18K gold hoops and separate
+  lobe studs (no extra human ears). Honey-golden blonde hair with bold hot-pink/magenta woven
+  through crown, voluminous high ponytail, and right-side face-framing streak. Approved soft full
+  hourglass silhouette in modular signature wardrobe: fitted charcoal ribbed tank, indigo denim
+  cutoffs, and black low-top sneakers. Stage A/B/C/E 2D kit approved; native Unreal Stage D body
+  anchored at MHC_Roxie_R0E_BodyCandidate.uasset and Stage F garments tailored via TRELLIS.2.
+tags:
+  - house-ruin
+  - roxie-ruin
+  - film-hero
+  - painted-25d
+  - native-unreal-metahuman
+  - modular-wardrobe
+  - facial-rig
+  - gate-a-b-c-e-approved
+concept_2d:
+  provider: reference_upload
+  reference_image: specs/uploads/roxie_ruin/roxie_ruin_turnaround.jpg
+  prompt: >
+    Production full-body 4-view character concept turnaround of Roxie Ruin, original adult
+    Scandinavian-inspired elven woman (early-to-mid 30s), warm rosy-tan freckled skin, jade-green
+    eyes, subtle asymmetric smirk, pointed lateral elf ears with small gold hoops and lobe studs,
+    honey-golden blonde hair with bold hot-pink/magenta woven through voluminous high ponytail and
+    right-side face-framing strand, approved soft full-hourglass silhouette, fitted charcoal ribbed
+    tank, indigo denim cutoffs, black low sneakers. Neutral A-pose, orthographic neutral studio light,
+    fine irregular ink linework over semi-realistic painted 2.5D shading.
+  negative_prompt: "flat anime cel, heavy black outlines, plastic skin, extra human ears, halo, braided crown, cropped limbs, props, text"
+  views: [front, side, back, three_quarter]
+  seed: 20261226
+  resolution: 1024
+mesh_3d:
+  mode: hybrid
+  ai_provider: local_stub
+  procedural:
+    archetype: cinematic_1928
+    primary_color: "#2f2e2d"
+    secondary_color: "#4c6b91"
+    emissive_color: "#e0639a"
+    bulk: 0.92
+    armor_coverage: 0.20
+    horn_or_barrel_scale: 0.80
+    detail_density: 0.90
+    wear_amount: 0.15
+    metallic_level: 0.15
+    subdivision_level: 3
+    seed: 20261226
+  target_height_m: 1.72
+  facing: "-Z"
+  pivot: bottom_center
+  lod_tris: [120000, 42000, 14000]
+  film_subdiv_ready: true
+textures:
+  game_resolution: 2048
+  film_resolution: 4096
+  maps: [albedo, normal, roughness, metallic, ao, height, emissive]
+  udim_tiles: 4
+  delight_albedo: true
+  style_preset: painted_film
+rig:
+  enabled: true
+  template: rigify_film_biped
+  facial_blendshapes: true
+  animations: [Idle, Blink, AsymmetricSmirk, HeadTurn, ReachOverhead, Walk]
+export:
+  profiles: [film_usd, game_unreal, sprite_2d]
+  film_asset_path: assets/characters/roxie_ruin/v100/roxie_ruin.usda

@@ -1,0 +1,49 @@
+id: house_ruin_25d
+name: House Ruin — Semi-Realistic Painted 2.5D & Native 3D Character Pipeline
+description: >
+  Production visual contract for Great House Ruin (Roxie Ruin and cast). Hand-drawn semi-realistic
+  painted 2.5D character art with fine irregular ink linework and delicate hatching over smooth brushy
+  light, paired with a separate believable real-time/film-grade native 3D avatar and modular garment
+  pipeline (never whole-character image-to-3D). Bright neutral soft studio light on reference sheets;
+  warm brass lamplight against deep cool-blue shadow reserved for painted 2.5D beauty plates.
+units: meters
+up_axis: "+Z"
+forward_axis: "-Y"
+ground_ymin: 0.0
+fps: 24
+anatomy_rules:
+  visibly_adult_only: true
+  pointed_lateral_elf_ears_only: true
+  extra_human_ears: false
+  preserve_approved_native_body_hash: true
+  separate_wardrobe_meshes: true
+  no_whole_dressed_image_to_3d: true
+visual_language:
+  linework: fine_irregular_ink_and_delicate_hatching
+  shading: smooth_brushy_semi_realistic_painterly
+  forbid_flat_3band_cel: true
+  forbid_plastic_skin: true
+  reference_lighting: bright_neutral_soft_studio
+  beauty_lighting: warm_brass_lamplight_vs_deep_cool_blue_shadow
+palettes:
+  reference_sheet:
+    backdrop: "#EFF3F6"
+    skin_rosy_tan: "#D8A487"
+    eye_jade_green: "#5E8B63"
+    hair_honey_blonde: "#DFC086"
+    hair_hot_pink_magenta: "#E0639A"
+    wardrobe_charcoal_tank: "#2F2E2D"
+    wardrobe_indigo_denim: "#4C6B91"
+    wardrobe_black_sneaker: "#26282B"
+    jewelry_gold_18k: "#C9A55A"
+  beauty_grade:
+    brass_key_light: "#F0BA66"
+    cool_blue_shadow: "#1E2B44"
+    near_black_occlusion: "#0C111C"
+    warm_rim_kicker: "#F8D79E"
+release_rubric_9plus:
+  likeness_and_silhouette: 0.25
+  skin_eyes_cosmetic_detail: 0.20
+  groom_strand_look_and_motion: 0.20
+  garment_construction_and_motion: 0.20
+  rig_deformation_and_live_output: 0.15

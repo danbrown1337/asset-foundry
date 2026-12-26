@@ -1,0 +1,19 @@
+{
+  "project_name": "RoxieNativeR0",
+  "target_kind": "film",
+  "foundry_root": "../asset-foundry",
+  "assets": [
+    {
+      "asset_id": "roxie_ruin",
+      "version": "1.0.0",
+      "profile": "film_usd",
+      "dest_path": "assets/characters/roxie_ruin/v100/roxie_ruin.usda"
+    },
+    {
+      "asset_id": "roxie_ruin",
+      "version": "1.0.0",
+      "profile": "sprite_2d",
+      "dest_path": "assets/characters/roxie_ruin/v100/roxie_ruin_25d_kit/"
+    }
+  ]
+}
