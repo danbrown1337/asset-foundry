@@ -22,3 +22,5 @@ builds/
 .env
 # Redwood Cinema render outputs
 pipelines/redwood-cinema/output/
+# Local character production binary/intermediate assets (synced to Google Drive)
+production/
